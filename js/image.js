@@ -1,5 +1,7 @@
 // Shrink photos to ~1280px JPEG before saving or sending.
 
+import { photoOpenErrorMessage } from './logic.js';
+
 const MAX_SIDE = 1280;
 const QUALITY = 0.82;
 
@@ -29,11 +31,12 @@ export async function shrinkImage(file) {
   try {
     src = await decode(file);
   } catch {
-    throw new Error('Could not open that photo. Try a JPEG or PNG picture.');
+    // HEIC photos from iPhones only decode in Safari; say so plainly elsewhere.
+    throw new Error(photoOpenErrorMessage(file && file.name, file && file.type));
   }
   const w = src.width || src.naturalWidth;
   const h = src.height || src.naturalHeight;
-  if (!w || !h) throw new Error('Could not open that photo. Try a JPEG or PNG picture.');
+  if (!w || !h) throw new Error(photoOpenErrorMessage(file && file.name, file && file.type));
   const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
   const cw = Math.max(1, Math.round(w * scale));
   const ch = Math.max(1, Math.round(h * scale));

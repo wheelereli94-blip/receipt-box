@@ -16,6 +16,28 @@ Made for 1099 contractors, gig workers and small crews. Free, no account, no ser
 - **Hand it over.** Download receipts and mileage as CSV files, or print a clean summary page (or save it as PDF).
 - **Backup and restore** as a single JSON file, and a clear **Delete all my data** button.
 
+## New in this version
+
+- **Install it like an app.** Add it to your home screen; it opens full screen and works with no signal
+  (reading receipts with AI still needs a connection).
+- **One-tap Share.** On **Totals**, send the year's summary and both CSV files to your tax pro by text,
+  email or any app. Open a saved receipt to share its photo and details. If your browser can't share,
+  it copies the text or downloads the file instead.
+- **Share this app** button in the footer, plus nice link previews when someone posts the link.
+- **Backup reminder.** Once you have a few items, it reminds you to download a backup if you haven't in 30 days.
+- **Better on phones.** Bigger tap targets, room for the notch and home bar, dark mode that follows your
+  phone, and a plain message if your browser can't open an iPhone HEIC photo (use a JPG or a screenshot).
+
+## Install on your phone
+
+- **iPhone or iPad:** open the app in Safari, tap the **Share** button, then **Add to Home Screen**.
+- **Android:** open it in Chrome, tap the menu (three dots), then **Install app** or **Add to Home screen**.
+  You can also tap **Install Receipt Box** in **Settings** when your browser offers it.
+
+Your data stays in that browser on that phone, so the home-screen app and the browser tab share the same data
+on Android. On iPhone the home-screen app may keep its own separate copy: download a backup from one and restore it
+in the other if you switch.
+
 ## How to use
 
 1. Open the app and tap **Snap a receipt** (or **Type one in**). Check the details and save.
@@ -46,6 +68,14 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
+## Updating the live site
+
+The app keeps a copy of its files on the phone so it can open offline. When you change any file, bump
+`CACHE_VERSION` in `sw.js` (for example `v1` to `v2`) so phones fetch the new files. If you add a new file
+the page needs, add it to the `APP_SHELL` list in `sw.js` too (the tests check this).
+
+To redraw the icons and the link-preview picture, run `python3 tools/make-images.py` (needs Pillow).
+
 ## Tests
 
 The pure logic (parsing the AI's answer, money and date cleanup, totals, CSV building, backup checks) lives in
@@ -64,7 +94,12 @@ node --test
 - `js/db.js`: browser storage
 - `js/gemini.js`: the call to Google Gemini
 - `js/image.js`: photo shrinking
-- `test/logic.test.js`: tests
+- `js/share.js`: share sheet, copy and fallbacks
+- `sw.js`: offline support (service worker)
+- `manifest.webmanifest`, `icons/`: install to home screen
+- `og-image.png`: link-preview picture
+- `tools/make-images.py`: redraws the icons and preview picture
+- `test/logic.test.js`, `test/upgrades.test.js`: tests
 
 Not tax advice. Check with a tax professional.
 

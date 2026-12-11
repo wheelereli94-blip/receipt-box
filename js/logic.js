@@ -527,3 +527,86 @@ export function buildReceiptRequest(base64Jpeg) {
 export function todayLocal(now = new Date()) {
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
 }
+
+// ---------- photos ----------
+
+/** True when a picked file looks like an iPhone HEIC/HEIF photo. */
+export function isLikelyHeic(name, type) {
+  const t = String(type || '').toLowerCase();
+  if (t === 'image/heic' || t === 'image/heif' || t === 'image/heic-sequence' || t === 'image/heif-sequence') return true;
+  return /\.(heic|heif)$/i.test(String(name || '').trim());
+}
+
+/** Plain message for a photo this browser could not open. */
+export function photoOpenErrorMessage(name, type) {
+  if (isLikelyHeic(name, type)) {
+    return 'This browser can\'t open iPhone HEIC photos. Please pick a JPG, or take a screenshot of the receipt and use that.';
+  }
+  return 'Could not open that photo. Please use a JPG or PNG, or a screenshot of the receipt.';
+}
+
+// ---------- sharing ----------
+
+/** Make text safe for a file name: letters, numbers and dashes only. */
+export function safeFilePart(value, fallback = 'file') {
+  const s = String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return s || fallback;
+}
+
+/** Short plain-text summary of a year's totals, for sharing or copying. */
+export function totalsShareText(totals, year) {
+  const t = totals || {};
+  const lines = [`Business expenses for ${year}`];
+  for (const c of t.categories || []) lines.push(`${c.category}: $${formatMoney(c.cents)} (${c.count})`);
+  lines.push(`Business miles: ${(Number(t.miles) || 0).toFixed(1)} mi, deduction $${formatMoney(t.mileageCents)}`);
+  lines.push(`Total: $${formatMoney(t.grandCents)}`);
+  lines.push('Made with Receipt Box. Not tax advice.');
+  return lines.join('\n');
+}
+
+/** One-line description of a receipt, for sharing. */
+export function receiptShareText(r) {
+  const x = r || {};
+  const parts = [x.vendor ? cleanText(x.vendor, 120) : 'Receipt'];
+  const d = normalizeDate(x.date);
+  if (d) parts.push(d);
+  if (x.totalCents !== null && x.totalCents !== undefined) parts.push(`$${formatMoney(x.totalCents)}`);
+  parts.push(normalizeCategory(x.category));
+  const notes = cleanText(x.notes, 300);
+  return notes ? `${parts.join(' · ')}\n${notes}` : parts.join(' · ');
+}
+
+export const PUBLIC_APP_URL = 'https://wheelereli94-blip.github.io/receipt-box/';
+
+/**
+ * The link to share when someone taps "Share this app": the folder the app is
+ * served from when that is a public https address, otherwise the public URL.
+ */
+export function appShareUrl(href) {
+  let u;
+  try { u = new URL(String(href)); } catch { return PUBLIC_APP_URL; }
+  const local = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)$/.test(u.hostname) || u.hostname.endsWith('.local');
+  if (u.protocol !== 'https:' || local) return PUBLIC_APP_URL;
+  return new URL('./', `${u.origin}${u.pathname}`).href;
+}
+
+// ---------- backup reminder ----------
+
+export const BACKUP_NUDGE_DAYS = 30;
+export const BACKUP_NUDGE_MIN_ITEMS = 5;
+
+/**
+ * Should we remind the visitor to download a backup? Returns a message or ''.
+ * Reminds once there are a few items and no backup in the last 30 days.
+ */
+export function backupNudge({ lastBackup, itemCount, now = new Date() } = {}) {
+  const count = Number(itemCount) || 0;
+  if (count < BACKUP_NUDGE_MIN_ITEMS) return '';
+  const last = lastBackup ? Date.parse(lastBackup) : NaN;
+  if (!Number.isFinite(last)) {
+    return `You have ${count} items saved only on this device. Download a backup so you don't lose them.`;
+  }
+  const days = Math.floor((now.getTime() - last) / 86_400_000);
+  if (days < BACKUP_NUDGE_DAYS) return '';
+  return `Your last backup was ${days} days ago. Download a fresh one so you don't lose new items.`;
+}

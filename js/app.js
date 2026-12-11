@@ -3,11 +3,13 @@
 import * as db from './db.js';
 import { shrinkImage, blobToBase64, blobToDataUrl, dataUrlToBlob } from './image.js';
 import { readReceipt } from './gemini.js';
+import { shareNow, copyText } from './share.js';
 import {
   CATEGORIES, DEFAULT_RATES, DEFAULT_MODEL, BACKUP_APP, BACKUP_VERSION,
   toCents, formatMoney, normalizeDate, yearOf, cleanText, cleanMiles, cleanRate,
   mileageDeductionCents, cleanRates, rateForDate, yearsPresent, computeTotals,
   receiptsCsv, mileageCsv, parseBackup, cleanModelId, todayLocal, normalizeCategory,
+  totalsShareText, receiptShareText, appShareUrl, safeFilePart, backupNudge,
 } from './logic.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -15,6 +17,8 @@ const LS_KEY = 'rb.apiKey';
 const LS_MODEL = 'rb.model';
 const LS_RATES = 'rb.rates';
 const SS_YEAR = 'rb.year';
+const LS_LAST_BACKUP = 'rb.lastBackup';
+const SS_NUDGE_LATER = 'rb.nudgeLater';
 
 const state = {
   receipts: [],
@@ -55,12 +59,12 @@ function el(tag, attrs = {}, ...children) {
 }
 
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, ms = 4000) {
   const t = $('#toast');
   t.textContent = msg;
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 4000);
+  toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
 function prettyDate(iso) {
@@ -155,6 +159,20 @@ function renderReceipts() {
     ? `${t.receiptCount} receipt${t.receiptCount === 1 ? '' : 's'} in ${state.year} · ${money(t.receiptCents)}`
     : '';
   $('#key-hint').hidden = Boolean(getKey());
+  renderBackupNudge();
+}
+
+// ---------- backup reminder ----------
+
+function renderBackupNudge() {
+  let later = false;
+  try { later = sessionStorage.getItem(SS_NUDGE_LATER) === '1'; } catch { /* ignore */ }
+  const msg = later ? '' : backupNudge({
+    lastBackup: lsGet(LS_LAST_BACKUP),
+    itemCount: state.receipts.length + state.trips.length,
+  });
+  $('#backup-nudge-text').textContent = msg;
+  $('#backup-nudge').hidden = !msg;
 }
 
 // ---------- mileage list ----------
@@ -269,6 +287,7 @@ function openReceipt(record, newImage) {
   else $('#receipt-photo').removeAttribute('src');
   $('#receipt-dialog-title').textContent = record ? 'Edit receipt' : 'New receipt';
   $('#receipt-delete').hidden = !record;
+  $('#receipt-share').hidden = !record;
   $('#receipt-error').textContent = '';
   $('#ai-status').textContent = '';
   setReceiptFields(record || { vendor: '', date: todayLocal(), category: 'Other', totalCents: null, taxCents: null, notes: '' });
@@ -388,7 +407,7 @@ async function onPhotoPicked(ev) {
     $('#toast').hidden = true;
     openReceipt(null, blob);
   } catch (e) {
-    toast(e.message || 'Could not open that photo.');
+    toast(e.message || 'Could not open that photo.', 9000);
   }
 }
 
@@ -561,6 +580,8 @@ async function makeBackup() {
       trips: state.trips,
     };
     download(`receipt-box-backup-${todayLocal()}.json`, JSON.stringify(data), 'application/json');
+    lsSet(LS_LAST_BACKUP, new Date().toISOString());
+    renderBackupNudge();
     toast('Backup downloaded. Keep it somewhere safe.');
   } catch (e) {
     toast(e.message || 'Could not make the backup.');
@@ -604,7 +625,7 @@ async function deleteAll() {
     toast(e.message || 'Could not delete everything. Try closing other tabs.');
     return;
   }
-  for (const k of [LS_KEY, LS_MODEL, LS_RATES]) lsDel(k);
+  for (const k of [LS_KEY, LS_MODEL, LS_RATES, LS_LAST_BACKUP]) lsDel(k);
   try { sessionStorage.removeItem(SS_YEAR); } catch { /* ignore */ }
   state.receipts = [];
   state.trips = [];
@@ -623,6 +644,126 @@ function exportReceiptsCsv() {
 
 function exportMileageCsv() {
   download(`mileage-${state.year}.csv`, '﻿' + mileageCsv(state.trips, state.year), 'text/csv;charset=utf-8');
+}
+
+// ---------- sharing ----------
+// Everything is built synchronously so navigator.share() runs inside the tap.
+
+function csvFile(name, text) {
+  return new File(['\uFEFF' + text], name, { type: 'text/csv' });
+}
+
+function shareTotals() {
+  const year = state.year;
+  const text = totalsShareText(computeTotals(state.receipts, state.trips, year), year);
+  const rows = state.receipts.map((r) => ({ ...r, hasImage: r.image instanceof Blob }));
+  const files = [
+    csvFile(`receipts-${year}.csv`, receiptsCsv(rows, year)),
+    csvFile(`mileage-${year}.csv`, mileageCsv(state.trips, year)),
+  ];
+  shareNow({
+    title: `Business expenses ${year}`,
+    text,
+    files,
+    onFallback: async () => {
+      if (await copyText(text)) {
+        toast('Summary copied. Paste it into a text or email. Use the Download buttons for the spreadsheets.', 7000);
+        return 'copied';
+      }
+      exportReceiptsCsv();
+      toast('Sharing is not available here, so the receipts CSV was downloaded instead.', 7000);
+      return 'downloaded';
+    },
+  });
+}
+
+function currentReceiptForShare() {
+  return {
+    vendor: $('#r-vendor').value,
+    date: $('#r-date').value,
+    totalCents: toCents($('#r-total').value),
+    category: $('#r-category').value,
+    notes: $('#r-notes').value,
+  };
+}
+
+function shareReceipt() {
+  const r = currentReceiptForShare();
+  const text = receiptShareText(r);
+  const name = `receipt-${normalizeDate(r.date) || 'undated'}-${safeFilePart(r.vendor, 'store')}.jpg`;
+  const files = rd.image ? [new File([rd.image], name, { type: 'image/jpeg' })] : [];
+  shareNow({
+    title: 'Receipt',
+    text,
+    files,
+    onFallback: async () => {
+      if (rd.image) {
+        download(name, rd.image);
+        toast('Sharing is not available here, so the photo was downloaded instead.', 6000);
+        return 'downloaded';
+      }
+      const ok = await copyText(text);
+      toast(ok ? 'Receipt details copied.' : 'Sharing is not available in this browser.');
+      return ok ? 'copied' : 'failed';
+    },
+  });
+}
+
+function shareApp() {
+  const url = appShareUrl(location.href);
+  const text = 'Receipt Box: a free receipt and mileage tracker for 1099 workers. No account, and your data stays on your phone.';
+  shareNow({
+    title: 'Receipt Box',
+    text,
+    url,
+    onFallback: async () => {
+      const ok = await copyText(`${text} ${url}`);
+      toast(ok ? 'Link copied. Paste it to a friend.' : `Share this link: ${url}`, 7000);
+      return ok ? 'copied' : 'failed';
+    },
+  });
+}
+
+// ---------- install to home screen ----------
+
+let installEvent = null;
+
+function isStandalone() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+}
+
+function setupInstall() {
+  if (isStandalone()) { $('#install-box').hidden = true; return; }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installEvent = e;
+    $('#install-btn').hidden = false;
+  });
+  window.addEventListener('appinstalled', () => {
+    installEvent = null;
+    $('#install-box').hidden = true;
+    toast('Installed. Open Receipt Box from your home screen.');
+  });
+  $('#install-btn').addEventListener('click', async () => {
+    if (!installEvent) return;
+    const ev = installEvent;
+    installEvent = null;
+    $('#install-btn').hidden = true;
+    try { await ev.prompt(); } catch { /* ignore */ }
+  });
+}
+
+// ---------- offline support ----------
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) toast('Receipt Box was updated. Reload to use the newest version.', 8000);
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => { /* app still works without it */ });
+  });
 }
 
 // ---------- boot ----------
@@ -687,6 +828,14 @@ function wire() {
   $('#csv-receipts').addEventListener('click', exportReceiptsCsv);
   $('#csv-mileage').addEventListener('click', exportMileageCsv);
   $('#print-btn').addEventListener('click', () => { buildPrintArea(); window.print(); });
+  $('#share-totals').addEventListener('click', shareTotals);
+  $('#receipt-share').addEventListener('click', shareReceipt);
+  $('#share-app').addEventListener('click', shareApp);
+  $('#nudge-backup-btn').addEventListener('click', makeBackup);
+  $('#nudge-later-btn').addEventListener('click', () => {
+    try { sessionStorage.setItem(SS_NUDGE_LATER, '1'); } catch { /* ignore */ }
+    $('#backup-nudge').hidden = true;
+  });
   window.addEventListener('beforeprint', buildPrintArea);
 
   $('#key-form').addEventListener('submit', saveKey);
@@ -717,6 +866,8 @@ async function boot() {
     if (saved >= 1900 && saved <= 2200) state.year = saved;
   } catch { /* ignore */ }
   wire();
+  setupInstall();
+  registerServiceWorker();
   showTab(location.hash.slice(1));
   try {
     await loadData();
