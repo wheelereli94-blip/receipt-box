@@ -3,6 +3,7 @@
 import * as db from './db.js';
 import { shrinkImage, blobToBase64, blobToDataUrl, dataUrlToBlob } from './image.js';
 import { readReceipt } from './gemini.js';
+import { reportMailto } from './report-link.js';
 import { shareNow, copyText } from './share.js';
 import {
   CATEGORIES, DEFAULT_RATES, DEFAULT_MODEL, BACKUP_APP, BACKUP_VERSION,
@@ -290,6 +291,7 @@ function openReceipt(record, newImage) {
   $('#receipt-share').hidden = !record;
   $('#receipt-error').textContent = '';
   $('#ai-status').textContent = '';
+  $('#ai-report-row').hidden = true;
   setReceiptFields(record || { vendor: '', date: todayLocal(), category: 'Other', totalCents: null, taxCents: null, notes: '' });
   const hasKey = Boolean(getKey());
   $('#ai-row').hidden = !(rd.image && hasKey);
@@ -308,6 +310,7 @@ async function runAi() {
   const status = $('#ai-status');
   btn.disabled = true;
   status.textContent = 'Reading the receipt…';
+  $('#ai-report-row').hidden = true;
   status.classList.remove('bad');
   try {
     const base64Jpeg = await blobToBase64(rd.image);
@@ -326,6 +329,9 @@ async function runAi() {
     status.textContent = missing.length
       ? `Filled in what the AI could read. Please add the ${missing.join(' and ')}, then check every field.`
       : 'Filled in by AI. Please check every field before you save.';
+    // Play AI content policy: let people flag a bad AI result. The email carries no receipt details or photo.
+    $('#ai-report').href = reportMailto('Receipt Box');
+    $('#ai-report-row').hidden = false;
   } catch (e) {
     if (token !== rd.aiToken) return;
     status.textContent = e && e.message ? e.message : 'Could not read the receipt. Type the details instead.';
