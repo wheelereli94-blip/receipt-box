@@ -8,8 +8,9 @@ Receipt Box is a free receipt and mileage tracker for 1099 contractors, gig work
 
 - Snap or pick a receipt photo, or type the details in.
 - Optional AI reading of store, date, total and tax with the visitor's own Google Gemini key, and a suggested Schedule C-style category.
+- Your own expense categories (add, rename, delete) on top of the defaults.
 - Mileage log with date, from, to, purpose and miles; deduction = miles x rate per mile (IRS standard rates prefilled, editable).
-- Totals by category and tax year; CSV export, printable summary and one-tap share.
+- Totals by category and tax year; CSV export (receipts, mileage, or both in one file), printable summary and one-tap share.
 - Backup and restore as one JSON file; Delete all my data.
 
 ## Who it is for

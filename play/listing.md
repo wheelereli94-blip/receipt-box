@@ -16,19 +16,19 @@ Receipt Box: Receipts & Miles
 Snap receipts, log business miles, and hand your tax pro a clean expense sheet.
 ```
 
-## Full description (2002/4000)
+## Full description (2129/4000)
 
 ```
 Receipt Box keeps your business receipts and mileage in one place, so tax time is a download instead of a shoebox. It's made for 1099 contractors, gig workers and small crews.
 
 RECEIPTS BY PHOTO
-Take a picture of a receipt or pick one from your phone. With your own Gemini API key, the app reads the store, date, total and tax and suggests a Schedule C-style category such as Supplies, Car and truck, Meals, Office, Tools and equipment, Phone and internet, Insurance or Advertising. You can change every field. No key? Type the details in yourself; everything else works the same.
+Take a picture of a receipt or pick one from your phone. With your own Gemini API key, the app reads the store, date, total and tax and suggests a Schedule C-style category such as Supplies, Car and truck, Meals, Office, Tools and equipment, Phone and internet, Insurance or Advertising. You can change every field, and add your own categories (like Software and subscriptions), rename them or remove them. No key? Type the details in yourself; everything else works the same.
 
 MILEAGE LOG
 Add each work trip with the date, from, to, business purpose and miles. The deduction is miles times your rate per mile. Rates start at the IRS standard business rates and you can change them or add each new year's rate in Settings.
 
 TOTALS FOR TAX TIME
-See totals by category and by tax year, plus total business miles and the mileage deduction. Download receipts and mileage as CSV files, print a clean summary or save it as a PDF, or share the year's summary and files with your tax pro in one tap.
+See totals by category and by tax year, plus total business miles and the mileage deduction. Download receipts and mileage as CSV files, separately or together in one file, print a clean summary or save it as a PDF, or share the year's summary and files with your tax pro in one tap.
 
 YOUR DATA STAYS ON YOUR PHONE
 - No account and no sign-in.

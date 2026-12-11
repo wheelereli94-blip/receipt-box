@@ -2,7 +2,7 @@
 // Bump CACHE_VERSION whenever any file in APP_SHELL changes, so phones pick up the update.
 // Paths are relative so the app works from any folder (for example /receipt-box/ on GitHub Pages).
 
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const CACHE_NAME = `receipt-box-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -31,6 +31,7 @@ const APP_SHELL = [
   'llms.txt',
   'sitemap.xml',
   'js/share.js',
+  'js/cta.js',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',

@@ -5,6 +5,7 @@ import { shrinkImage, blobToBase64, blobToDataUrl, dataUrlToBlob } from './image
 import { readReceipt } from './gemini.js';
 import { reportMailto } from './report-link.js';
 import { by5SignupLink } from './by5-link.js';
+import { applyBy5Cta } from './cta.js';
 import { shareNow, copyText } from './share.js';
 import { CONFIG } from './config.js';
 import { track, trackResult, trackShare, countBucket } from './track.js';
@@ -13,11 +14,13 @@ import { referralUrl } from './referral.js';
 import { setupEmbed, postEmbedResult } from './embed.js';
 import { setupExtras, sendToWebhook, forgetExtras, trackKeySaved } from './extras.js';
 import {
-  CATEGORIES, DEFAULT_RATES, DEFAULT_MODEL, BACKUP_APP, BACKUP_VERSION,
+  DEFAULT_RATES, DEFAULT_MODEL, BACKUP_APP, BACKUP_VERSION,
   toCents, formatMoney, normalizeDate, yearOf, cleanText, cleanMiles, cleanRate,
   mileageDeductionCents, cleanRates, rateForDate, yearsPresent, computeTotals,
   receiptsCsv, mileageCsv, parseBackup, cleanModelId, todayLocal, normalizeCategory,
   totalsShareText, receiptShareText, appShareUrl, safeFilePart, backupNudge,
+  allCategories, parseCustomCategories, addCustomCategory, renameCustomCategory, removeCustomCategory,
+  relabelReceipts, SUGGESTED_CATEGORIES, combinedCsv, isDefaultCategory, cleanCustomCategories,
 } from './logic.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -28,6 +31,7 @@ const SS_YEAR = 'rb.year';
 const LS_LAST_BACKUP = 'rb.lastBackup';
 const SS_NUDGE_LATER = 'rb.nudgeLater';
 const LS_BY5_HIDDEN = 'rb.by5Hidden';
+const LS_CATS = 'rb.categories';
 
 const state = {
   receipts: [],
@@ -44,6 +48,10 @@ function lsDel(k) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
 
 function getKey() { return (lsGet(LS_KEY) || '').trim(); }
 function getModel() { return cleanModelId(lsGet(LS_MODEL)) || DEFAULT_MODEL; }
+// Your own categories. A missing or unreadable value means none, so older installs just keep working.
+function getCats() { return parseCustomCategories(lsGet(LS_CATS)); }
+const cat = (value) => normalizeCategory(value, getCats());
+
 function getRates() {
   const raw = lsGet(LS_RATES);
   if (raw === null) return DEFAULT_RATES.slice();
@@ -157,13 +165,13 @@ function renderReceipts() {
       thumb,
       el('span', { class: 'item-main' },
         el('span', { class: 'item-title' }, r.vendor || 'Receipt'),
-        el('span', { class: 'item-sub' }, `${prettyDate(r.date)} · ${normalizeCategory(r.category)}`)),
+        el('span', { class: 'item-sub' }, `${prettyDate(r.date)} · ${cat(r.category)}`)),
       el('span', { class: 'item-amt' }, money(r.totalCents)));
-    btn.setAttribute('aria-label', `${r.vendor || 'Receipt'}, ${prettyDate(r.date)}, ${normalizeCategory(r.category)}, ${money(r.totalCents)}. Edit`);
+    btn.setAttribute('aria-label', `${r.vendor || 'Receipt'}, ${prettyDate(r.date)}, ${cat(r.category)}, ${money(r.totalCents)}. Edit`);
     return el('li', {}, btn);
   }));
   $('#receipts-empty').hidden = all.length > 0;
-  const t = computeTotals(state.receipts, [], state.year);
+  const t = computeTotals(state.receipts, [], state.year, getCats());
   $('#receipts-summary').textContent = t.receiptCount
     ? `${t.receiptCount} receipt${t.receiptCount === 1 ? '' : 's'} in ${state.year} · ${money(t.receiptCents)}`
     : '';
@@ -214,7 +222,7 @@ function renderTrips() {
 // ---------- totals ----------
 
 function renderTotals() {
-  const t = computeTotals(state.receipts, state.trips, state.year);
+  const t = computeTotals(state.receipts, state.trips, state.year, getCats());
   $('#t-receipts').textContent = money(t.receiptCents);
   $('#t-mileage').textContent = money(t.mileageCents);
   $('#t-grand').textContent = money(t.grandCents);
@@ -234,7 +242,7 @@ function renderTotals() {
 
 function buildPrintArea() {
   const year = state.year;
-  const t = computeTotals(state.receipts, state.trips, year);
+  const t = computeTotals(state.receipts, state.trips, year, getCats());
   const receipts = state.receipts.filter((r) => yearOf(r.date) === year).sort((a, b) => sortByDateDesc(b, a));
   const trips = state.trips.filter((x) => yearOf(x.date) === year).sort((a, b) => sortByDateDesc(b, a));
   const area = $('#print-area');
@@ -254,7 +262,7 @@ function buildPrintArea() {
     receipts.length ? el('table', { class: 'table' },
       el('thead', {}, el('tr', {}, el('th', {}, 'Date'), el('th', {}, 'Vendor'), el('th', {}, 'Category'), el('th', {}, 'Notes'), el('th', { class: 'num' }, 'Tax'), el('th', { class: 'num' }, 'Total'))),
       el('tbody', {}, ...receipts.map((r) => el('tr', {},
-        el('td', {}, r.date || ''), el('td', {}, r.vendor || ''), el('td', {}, normalizeCategory(r.category)),
+        el('td', {}, r.date || ''), el('td', {}, r.vendor || ''), el('td', {}, cat(r.category)),
         el('td', {}, r.notes || ''), el('td', { class: 'num' }, r.taxCents === null || r.taxCents === undefined ? '' : money(r.taxCents)),
         el('td', { class: 'num' }, money(r.totalCents)))))) : el('p', {}, 'None.'),
     el('h2', {}, `Mileage log (${trips.length})`),
@@ -285,13 +293,16 @@ function afterSave(kind, isNew, webhookResult, extra) {
 const rd = { id: null, image: null, photoUrl: null, aiToken: 0, record: null };
 
 function fillCategorySelect() {
-  $('#r-category').replaceChildren(...CATEGORIES.map((c) => el('option', { value: c }, c)));
+  const sel = $('#r-category');
+  const keep = sel.value;
+  sel.replaceChildren(...allCategories(getCats()).map((c) => el('option', { value: c }, c)));
+  if (keep) sel.value = cat(keep);
 }
 
 function setReceiptFields(f) {
   if (f.vendor !== undefined) $('#r-vendor').value = f.vendor || '';
   if (f.date !== undefined) $('#r-date').value = normalizeDate(f.date) || '';
-  if (f.category !== undefined) $('#r-category').value = normalizeCategory(f.category);
+  if (f.category !== undefined) $('#r-category').value = cat(f.category);
   if (f.totalCents !== undefined) $('#r-total').value = f.totalCents === null ? '' : formatMoney(f.totalCents).replace(/,/g, '');
   if (f.taxCents !== undefined) $('#r-tax').value = f.taxCents === null ? '' : formatMoney(f.taxCents).replace(/,/g, '');
   if (f.notes !== undefined) $('#r-notes').value = f.notes || '';
@@ -335,7 +346,7 @@ async function runAi() {
   status.classList.remove('bad');
   try {
     const base64Jpeg = await blobToBase64(rd.image);
-    const result = await readReceipt({ apiKey: getKey(), model: getModel(), base64Jpeg });
+    const result = await readReceipt({ apiKey: getKey(), model: getModel(), base64Jpeg, categories: getCats() });
     if (token !== rd.aiToken || !$('#receipt-dialog').open) return;
     const fields = { category: result.category };
     if (result.vendor) fields.vendor = result.vendor;
@@ -389,7 +400,7 @@ async function saveReceipt(ev) {
     date,
     totalCents,
     taxCents,
-    category: normalizeCategory($('#r-category').value),
+    category: cat($('#r-category').value),
     notes: cleanText($('#r-notes').value, 300),
     image: rd.image || null,
   };
@@ -560,6 +571,7 @@ function renderRates(list) {
 }
 
 function renderSettings() {
+  renderCats();
   $('#api-key').value = getKey();
   $('#model-id').value = getModel();
   renderRates(getRates());
@@ -621,7 +633,7 @@ async function makeBackup() {
       app: BACKUP_APP,
       version: BACKUP_VERSION,
       exportedAt: new Date().toISOString(),
-      settings: { rates: getRates(), model: getModel() },
+      settings: { rates: getRates(), model: getModel(), categories: getCats() },
       receipts,
       trips: state.trips,
     };
@@ -654,6 +666,10 @@ async function restoreBackup(ev) {
     await db.replaceAll(receipts, trips);
     if (parsed.settings.rates) lsSet(LS_RATES, JSON.stringify(parsed.settings.rates));
     if (parsed.settings.model) lsSet(LS_MODEL, parsed.settings.model);
+    // Keep categories you already have and add any from the backup.
+    const merged = cleanCustomCategories([...getCats(), ...(parsed.settings.categories || [])]);
+    if (merged.length) lsSet(LS_CATS, JSON.stringify(merged));
+    fillCategorySelect();
     await loadData();
     renderSettings();
     toast('Backup restored.');
@@ -671,15 +687,93 @@ async function deleteAll() {
     toast(e.message || 'Could not delete everything. Try closing other tabs.');
     return;
   }
-  for (const k of [LS_KEY, LS_MODEL, LS_RATES, LS_LAST_BACKUP, LS_BY5_HIDDEN]) lsDel(k);
+  for (const k of [LS_KEY, LS_MODEL, LS_RATES, LS_LAST_BACKUP, LS_BY5_HIDDEN, LS_CATS]) lsDel(k);
   forgetExtras();
   try { sessionStorage.removeItem(SS_YEAR); } catch { /* ignore */ }
   state.receipts = [];
   state.trips = [];
   state.year = new Date().getFullYear();
+  fillCategorySelect();
   renderAll();
   renderSettings();
   toast('All your data was deleted from this browser.');
+}
+
+// ---------- your categories ----------
+
+function catsMsg(text) { $('#cats-msg').textContent = text; }
+
+function renderCats() {
+  const mine = getCats();
+  $('#cats-list').replaceChildren(...mine.map((c) => el('li', {},
+    el('span', {}, c),
+    el('button', { type: 'button', class: 'btn small', 'data-cat-rename': c, 'aria-label': `Rename ${c}` }, 'Rename'),
+    el('button', { type: 'button', class: 'btn small danger', 'data-cat-delete': c, 'aria-label': `Delete ${c}` }, 'Delete'))));
+  $('#cats-empty').hidden = mine.length > 0;
+  const lower = new Set(mine.map((c) => c.toLowerCase()));
+  const ideas = SUGGESTED_CATEGORIES.filter((c) => !lower.has(c.toLowerCase()) && !isDefaultCategory(c));
+  $('#cats-suggest').replaceChildren(...ideas.map((c) => el('button', { type: 'button', class: 'btn small chip', 'data-cat-add': c }, `+ ${c}`)));
+  $('#cats-suggest').closest('p').hidden = ideas.length === 0;
+}
+
+function saveCats(list) {
+  if (!lsSet(LS_CATS, JSON.stringify(list))) { catsMsg('This browser would not save settings (private mode?).'); return false; }
+  fillCategorySelect();
+  renderCats();
+  return true;
+}
+
+async function relabel(from, to) {
+  const changed = relabelReceipts(state.receipts, from, to).map((r) => ({ ...r, updatedAt: new Date().toISOString() }));
+  for (const r of changed) {
+    await db.put('receipts', r);
+    const i = state.receipts.findIndex((x) => x.id === r.id);
+    if (i >= 0) state.receipts[i] = r;
+  }
+  return changed.length;
+}
+
+function addCat(name) {
+  const out = addCustomCategory(getCats(), name);
+  if (out.error) { catsMsg(out.error); return; }
+  if (!saveCats(out.list)) return;
+  $('#cat-name').value = '';
+  catsMsg(`Added "${out.name}".`);
+  track('feature_used', { feature: 'category_added', count: countBucket(out.list.length) });
+}
+
+async function renameCat(name) {
+  const to = prompt(`New name for "${name}"`, name);
+  if (to === null) return;
+  const out = renameCustomCategory(getCats(), name, to);
+  if (out.error) { catsMsg(out.error); return; }
+  if (out.name === out.from) return;
+  if (!saveCats(out.list)) return;
+  try {
+    const n = await relabel(out.from, out.name);
+    catsMsg(`Renamed to "${out.name}"${n ? ` and updated ${n} receipt${n === 1 ? '' : 's'}` : ''}.`);
+    track('feature_used', { feature: 'category_renamed', moved: countBucket(n) });
+  } catch (e) {
+    catsMsg(e.message || 'Renamed, but some receipts could not be updated.');
+  }
+  renderAll();
+}
+
+async function deleteCat(name) {
+  const using = relabelReceipts(state.receipts, name, 'Other').length;
+  const ask = using
+    ? `Delete "${name}"? ${using} receipt${using === 1 ? '' : 's'} will move to "Other".`
+    : `Delete "${name}"?`;
+  if (!confirm(ask)) return;
+  if (!saveCats(removeCustomCategory(getCats(), name))) return;
+  try {
+    const n = await relabel(name, 'Other');
+    catsMsg(`Deleted "${name}".${n ? ` ${n} receipt${n === 1 ? '' : 's'} moved to "Other".` : ''}`);
+    track('feature_used', { feature: 'category_deleted', moved: countBucket(n) });
+  } catch (e) {
+    catsMsg(e.message || 'Deleted, but some receipts could not be updated.');
+  }
+  renderAll();
 }
 
 // ---------- exports ----------
@@ -687,7 +781,12 @@ async function deleteAll() {
 function exportReceiptsCsv(ev) {
   if (ev) trackShare('downloaded', { what: 'receipts_csv' });
   const rows = state.receipts.map((r) => ({ ...r, hasImage: r.image instanceof Blob }));
-  download(`receipts-${state.year}.csv`, '﻿' + receiptsCsv(rows, state.year), 'text/csv;charset=utf-8');
+  download(`receipts-${state.year}.csv`, '﻿' + receiptsCsv(rows, state.year, getCats()), 'text/csv;charset=utf-8');
+}
+
+function exportAllCsv() {
+  trackShare('downloaded', { what: 'all_csv' });
+  download(`receipts-and-mileage-${state.year}.csv`, '﻿' + combinedCsv(state.receipts, state.trips, state.year, getCats()), 'text/csv;charset=utf-8');
 }
 
 function exportMileageCsv() {
@@ -704,10 +803,10 @@ function csvFile(name, text) {
 
 function shareTotals() {
   const year = state.year;
-  const text = totalsShareText(computeTotals(state.receipts, state.trips, year), year);
+  const text = totalsShareText(computeTotals(state.receipts, state.trips, year, getCats()), year);
   const rows = state.receipts.map((r) => ({ ...r, hasImage: r.image instanceof Blob }));
   const files = [
-    csvFile(`receipts-${year}.csv`, receiptsCsv(rows, year)),
+    csvFile(`receipts-${year}.csv`, receiptsCsv(rows, year, getCats())),
     csvFile(`mileage-${year}.csv`, mileageCsv(state.trips, year)),
   ];
   shareNow({
@@ -738,7 +837,7 @@ function currentReceiptForShare() {
 
 function shareReceipt() {
   const r = currentReceiptForShare();
-  const text = receiptShareText(r);
+  const text = receiptShareText(r, getCats());
   const name = `receipt-${normalizeDate(r.date) || 'undated'}-${safeFilePart(r.vendor, 'store')}.jpg`;
   const files = rd.image ? [new File([rd.image], name, { type: 'image/jpeg' })] : [];
   shareNow({
@@ -876,12 +975,23 @@ function wire() {
 
   $('#csv-receipts').addEventListener('click', exportReceiptsCsv);
   $('#csv-mileage').addEventListener('click', exportMileageCsv);
+  $('#csv-all').addEventListener('click', exportAllCsv);
+  $('#cats-form').addEventListener('submit', (e) => { e.preventDefault(); addCat($('#cat-name').value); });
+  $('#cats-form').addEventListener('click', (e) => {
+    const add = e.target.closest('[data-cat-add]');
+    const ren = e.target.closest('[data-cat-rename]');
+    const del = e.target.closest('[data-cat-delete]');
+    if (add) addCat(add.dataset.catAdd);
+    else if (ren) renameCat(ren.dataset.catRename);
+    else if (del) deleteCat(del.dataset.catDelete);
+  });
   $('#print-btn').addEventListener('click', () => { buildPrintArea(); window.print(); });
   $('#share-totals').addEventListener('click', shareTotals);
   $('#receipt-share').addEventListener('click', shareReceipt);
   $('#share-app').addEventListener('click', shareApp);
   $('#nudge-backup-btn').addEventListener('click', makeBackup);
   $('#by5-cta-link').href = by5SignupLink('receipt-box', 'result');
+  applyBy5Cta($('#by5-cta-text'), CONFIG);
   $('#by5-cta-close').addEventListener('click', () => {
     lsSet(LS_BY5_HIDDEN, '1');
     $('#by5-cta').hidden = true;

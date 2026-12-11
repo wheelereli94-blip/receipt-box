@@ -286,3 +286,9 @@ dialog.onboard li { margin-bottom: 6px; }
 .embed-doc { max-width: 760px; margin: 0 auto; padding: 16px; line-height: 1.55; }
 .embed-doc pre { overflow-x: auto; padding: 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; }
 .embed-doc code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* Your categories (Settings) */
+.cats-list { list-style: none; padding: 0; margin: 8px 0; }
+.cats-list li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.cats-list li span { flex: 1; overflow-wrap: anywhere; }
+.chip { display: inline-block; margin: 2px 4px 2px 0; }

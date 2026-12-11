@@ -8,9 +8,10 @@ const TIMEOUT_MS = 60_000;
 
 /**
  * Read a receipt photo. Returns { vendor, date, totalCents, taxCents, category, notes }.
+ * `categories` is the visitor's own category list (names only), offered to the model as choices.
  * Throws an Error with a plain message on any problem.
  */
-export async function readReceipt({ apiKey, model, base64Jpeg }) {
+export async function readReceipt({ apiKey, model, base64Jpeg, categories = [] }) {
   const key = String(apiKey || '').trim();
   if (!key) throw new Error('Add your Gemini key in Settings first.');
   const modelId = cleanModelId(model) || DEFAULT_MODEL;
@@ -24,7 +25,7 @@ export async function readReceipt({ apiKey, model, base64Jpeg }) {
         'Content-Type': 'application/json',
         'x-goog-api-key': key,
       },
-      body: JSON.stringify(buildReceiptRequest(base64Jpeg)),
+      body: JSON.stringify(buildReceiptRequest(base64Jpeg, categories)),
       signal: controller.signal,
     });
   } catch (e) {
@@ -44,5 +45,5 @@ export async function readReceipt({ apiKey, model, base64Jpeg }) {
     err.code = `http-${res.status}`; // only the category of this is used for stats, never the message
     throw err;
   }
-  return parseReceiptJson(extractGeminiText(body));
+  return parseReceiptJson(extractGeminiText(body), categories);
 }

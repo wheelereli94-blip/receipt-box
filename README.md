@@ -9,11 +9,17 @@ Made for 1099 contractors, gig workers and small crews. Free, no account, no ser
   store, date, total and tax, and suggests a Schedule C-style category (Supplies, Car and truck, Meals,
   Office, Tools/equipment, Phone/internet, Insurance, Advertising and more). You can change every field.
   No key? Type the details in yourself.
+- **Your own categories.** In **Settings > Your categories**, add categories of your own (up to 30), rename
+  them or delete them. The defaults always stay. Your categories appear in the picker, in Totals, in the CSV
+  files and in backups, and the AI is offered them as choices. Renaming relabels matching receipts; deleting
+  moves them to "Other". Saved in localStorage (`rb.categories`); a missing or unreadable value means none, so
+  existing data needs no migration.
 - **Mileage log.** Date, from/to, business purpose and miles. Deduction = miles x rate per mile.
   Rates start as the IRS standard business rates (2025: $0.70; 2026: $0.725 through June 30 and $0.76 from
   July 1, per irs.gov). You can change them in Settings, and you should add each new year's rate.
 - **Totals.** By category and by tax year, plus total business miles and the mileage deduction.
-- **Hand it over.** Download receipts and mileage as CSV files, or print a clean summary page (or save it as PDF).
+- **Hand it over.** Download receipts and mileage as CSV files (separately, or both in one file sorted by date
+  with a category on every row), or print a clean summary page (or save it as PDF).
 - **Backup and restore** as a single JSON file, and a clear **Delete all my data** button.
 
 ## New in this version
@@ -27,6 +33,12 @@ Made for 1099 contractors, gig workers and small crews. Free, no account, no ser
 - **Backup reminder.** Once you have a few items, it reminds you to download a backup if you haven't in 30 days.
 - **Better on phones.** Bigger tap targets, room for the notch and home bar, dark mode that follows your
   phone, and a plain message if your browser can't open an iPhone HEIC photo (use a JPG or a screenshot).
+
+## BY5 note wording
+
+The small BY5 note on Totals reads its words from `by5CtaText` in `js/config.js` (applied by `js/cta.js`;
+keep `#by5-cta-text` in `index.html` the same). BY5 does not include this tool inside its app yet, so the
+wording must not say "Get this free in BY5" until it does; change that one string on the day it ships.
 
 ## Install on your phone
 

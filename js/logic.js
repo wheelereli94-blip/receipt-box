@@ -42,6 +42,106 @@ const CATEGORY_ALIASES = {
 
 export const MILEAGE_LABEL = 'Business miles';
 
+// ---------- your own categories ----------
+// People can add their own expense categories on top of the defaults above (the defaults
+// always stay). They live in localStorage as a JSON list of names and travel in backups.
+// Ideas for the suggested extras came from TaxHacker's default category list (MIT, see CREDITS.md).
+
+export const MAX_CUSTOM_CATEGORIES = 30;
+export const CATEGORY_NAME_MAX = 40;
+export const SUGGESTED_CATEGORIES = [
+  'Software and subscriptions',
+  'Education and training',
+  'Gifts and donations',
+  'Bank and card fees',
+  'Utilities',
+];
+
+/** Tidy a category name: one line, no control characters, at most 40 characters. */
+export function cleanCategoryName(value) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, CATEGORY_NAME_MAX).trim();
+}
+
+/** True when the name matches one of the built-in categories (any letter case). */
+export function isDefaultCategory(name) {
+  const s = cleanCategoryName(name).toLowerCase();
+  return Boolean(s) && CATEGORIES.some((c) => c.toLowerCase() === s);
+}
+
+/** Clean a stored list of custom names: drop junk, duplicates and clashes with defaults, cap at 30. */
+export function cleanCustomCategories(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const raw of list) {
+    const name = cleanCategoryName(raw);
+    const low = name.toLowerCase();
+    if (!name || seen.has(low) || isDefaultCategory(name)) continue;
+    seen.add(low);
+    out.push(name);
+    if (out.length >= MAX_CUSTOM_CATEGORIES) break;
+  }
+  return out;
+}
+
+/** Read the saved list (a JSON string or null). Anything unreadable becomes an empty list. */
+export function parseCustomCategories(raw) {
+  if (raw === null || raw === undefined || raw === '') return [];
+  try { return cleanCustomCategories(JSON.parse(raw)); } catch { return []; }
+}
+
+/** Every category in picker order: defaults, then yours, with "Other" last. */
+export function allCategories(custom = []) {
+  return [...CATEGORIES.filter((c) => c !== 'Other'), ...cleanCustomCategories(custom), 'Other'];
+}
+
+function customMatch(custom, name) {
+  const low = cleanCategoryName(name).toLowerCase();
+  return cleanCustomCategories(custom).find((c) => c.toLowerCase() === low) || '';
+}
+
+/** Add a category. Returns { list, name } or { list, error } with a plain message. */
+export function addCustomCategory(custom, name) {
+  const list = cleanCustomCategories(custom);
+  const clean = cleanCategoryName(name);
+  if (!clean) return { list, error: 'Type a name for the category.' };
+  if (isDefaultCategory(clean) || customMatch(list, clean)) return { list, error: `"${clean}" is already a category.` };
+  if (list.length >= MAX_CUSTOM_CATEGORIES) return { list, error: `You can have up to ${MAX_CUSTOM_CATEGORIES} of your own categories.` };
+  return { list: [...list, clean], name: clean };
+}
+
+/** Rename one of your categories. Returns { list, from, name } or { list, error }. */
+export function renameCustomCategory(custom, from, to) {
+  const list = cleanCustomCategories(custom);
+  const old = customMatch(list, from);
+  if (!old) return { list, error: 'Only your own categories can be renamed.' };
+  const clean = cleanCategoryName(to);
+  if (!clean) return { list, error: 'Type a new name for the category.' };
+  const clash = isDefaultCategory(clean) || list.some((c) => c !== old && c.toLowerCase() === clean.toLowerCase());
+  if (clash) return { list, error: `"${clean}" is already a category.` };
+  return { list: list.map((c) => (c === old ? clean : c)), from: old, name: clean };
+}
+
+/** Remove one of your categories. Built-in ones are never removed. */
+export function removeCustomCategory(custom, name) {
+  const list = cleanCustomCategories(custom);
+  const old = customMatch(list, name);
+  return old ? list.filter((c) => c !== old) : list;
+}
+
+/**
+ * Receipts whose category is `from`, relabelled to `to` (for a rename, or "Other" for a delete).
+ * Returns only the receipts that changed, as new objects; the originals are not touched.
+ */
+export function relabelReceipts(receipts = [], from, to) {
+  const low = cleanCategoryName(from).toLowerCase();
+  if (!low) return [];
+  return receipts
+    .filter((r) => r && typeof r.category === 'string' && cleanCategoryName(r.category).toLowerCase() === low)
+    .map((r) => ({ ...r, category: to }));
+}
+
 // Starting mileage rates in dollars per mile. Source: irs.gov
 // https://www.irs.gov/tax-professionals/standard-mileage-rates
 // 2026 changed mid-year (Announcement 2026-11): 72.5 cents through June 30, 76 cents from July 1.
@@ -134,11 +234,13 @@ export function yearOf(date) {
   return d ? Number(d.slice(0, 4)) : null;
 }
 
-/** Map any category text to one of CATEGORIES (falls back to "Other"). */
-export function normalizeCategory(value) {
+/** Map any category text to one of CATEGORIES or your own (falls back to "Other"). */
+export function normalizeCategory(value, custom = []) {
   if (typeof value !== 'string') return 'Other';
   const s = value.trim().toLowerCase();
   if (!s) return 'Other';
+  const mine = customMatch(custom, value);
+  if (mine) return mine;
   const exact = CATEGORIES.find((c) => c.toLowerCase() === s);
   if (exact) return exact;
   if (CATEGORY_ALIASES[s]) return CATEGORY_ALIASES[s];
@@ -159,7 +261,7 @@ export function cleanText(value, max = 200) {
  * Accepts a string (possibly wrapped in ``` fences) or an object.
  * Throws an Error with a plain message if nothing usable is found.
  */
-export function parseReceiptJson(input) {
+export function parseReceiptJson(input, custom = []) {
   let obj = input;
   if (typeof input === 'string') {
     let s = input.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
@@ -188,7 +290,7 @@ export function parseReceiptJson(input) {
     date: normalizeDate(obj.date),
     totalCents,
     taxCents,
-    category: normalizeCategory(obj.category),
+    category: normalizeCategory(obj.category, custom),
     notes: cleanText(obj.notes ?? obj.description, 300),
   };
 }
@@ -320,7 +422,7 @@ export function yearsPresent(receipts = [], trips = [], alsoYear) {
 }
 
 /** Totals for one year (or all years when year is null). */
-export function computeTotals(receipts = [], trips = [], year = null) {
+export function computeTotals(receipts = [], trips = [], year = null, custom = []) {
   const inYear = (item) => year === null || yearOf(item.date) === Number(year);
   const byCategory = {};
   let receiptCents = 0;
@@ -328,7 +430,7 @@ export function computeTotals(receipts = [], trips = [], year = null) {
   let receiptCount = 0;
   for (const r of receipts) {
     if (!inYear(r)) continue;
-    const cat = normalizeCategory(r.category);
+    const cat = normalizeCategory(r.category, custom);
     const cents = Math.round(Number(r.totalCents) || 0);
     if (!byCategory[cat]) byCategory[cat] = { count: 0, cents: 0, taxCents: 0 };
     byCategory[cat].count += 1;
@@ -348,7 +450,7 @@ export function computeTotals(receipts = [], trips = [], year = null) {
     tripCount += 1;
   }
   miles = Math.round(miles * 10) / 10;
-  const categories = CATEGORIES.filter((c) => byCategory[c]).map((c) => ({ category: c, ...byCategory[c] }));
+  const categories = allCategories(custom).filter((c) => byCategory[c]).map((c) => ({ category: c, ...byCategory[c] }));
   return {
     categories,
     receiptCents,
@@ -381,7 +483,7 @@ export function toCsv(header, rows, numericCols = []) {
 
 const byDate = (a, b) => String(a.date || '').localeCompare(String(b.date || ''));
 
-export function receiptsCsv(receipts = [], year = null) {
+export function receiptsCsv(receipts = [], year = null, custom = []) {
   const rows = receipts
     .filter((r) => year === null || yearOf(r.date) === Number(year))
     .slice()
@@ -389,7 +491,7 @@ export function receiptsCsv(receipts = [], year = null) {
     .map((r) => [
       r.date || '',
       r.vendor || '',
-      normalizeCategory(r.category),
+      normalizeCategory(r.category, custom),
       centsToPlain(r.totalCents),
       r.taxCents === null || r.taxCents === undefined ? '' : centsToPlain(r.taxCents),
       r.notes || '',
@@ -415,8 +517,29 @@ export function mileageCsv(trips = [], year = null) {
   return toCsv(['Date', 'From', 'To', 'Purpose', 'Miles', 'Rate per mile', 'Deduction'], rows, [4, 5, 6]);
 }
 
+/**
+ * One CSV with receipts and mileage together, sorted by date, for a tax pro who wants a single file.
+ * Mileage rows use the category "Business miles"; their amount is the deduction.
+ */
+export function combinedCsv(receipts = [], trips = [], year = null, custom = []) {
+  const inYear = (x) => year === null || yearOf(x.date) === Number(year);
+  const rows = [
+    ...receipts.filter(inYear).map((r) => ({
+      date: r.date || '',
+      row: [r.date || '', 'Receipt', r.vendor || '', normalizeCategory(r.category, custom), centsToPlain(r.totalCents),
+        r.taxCents === null || r.taxCents === undefined ? '' : centsToPlain(r.taxCents), '', r.notes || ''],
+    })),
+    ...trips.filter(inYear).map((t) => ({
+      date: t.date || '',
+      row: [t.date || '', 'Mileage', [t.from, t.to].filter(Boolean).join(' to '), MILEAGE_LABEL,
+        centsToPlain(mileageDeductionCents(t.miles, t.rate)), '', (cleanMiles(t.miles) ?? 0).toFixed(1), t.purpose || ''],
+    })),
+  ].sort(byDate).map((x) => x.row);
+  return toCsv(['Date', 'Type', 'Vendor or route', 'Category', 'Amount', 'Tax', 'Miles', 'Notes or purpose'], rows, [4, 5, 6]);
+}
+
 /** Clean one receipt record (from a form or a backup). Image handling is done elsewhere. */
-export function cleanReceipt(r) {
+export function cleanReceipt(r, custom = []) {
   const now = new Date().toISOString();
   const total = typeof r.totalCents === 'number' ? Math.round(clamp(r.totalCents, 0, MAX_CENTS)) : 0;
   const tax = typeof r.taxCents === 'number' ? Math.round(clamp(r.taxCents, 0, MAX_CENTS)) : null;
@@ -428,7 +551,7 @@ export function cleanReceipt(r) {
     date: normalizeDate(r.date),
     totalCents: total,
     taxCents: tax,
-    category: normalizeCategory(r.category),
+    category: normalizeCategory(r.category, custom),
     notes: cleanText(r.notes, 300),
   };
 }
@@ -463,16 +586,18 @@ export function parseBackup(obj) {
   if (Number(obj.version) > BACKUP_VERSION) {
     throw new Error('This backup is from a newer version of Receipt Box.');
   }
+  const settings = obj.settings && typeof obj.settings === 'object' ? obj.settings : {};
+  // Older backups have no categories list; that simply means no custom categories.
+  const categories = cleanCustomCategories(settings.categories);
   const receipts = (Array.isArray(obj.receipts) ? obj.receipts : []).filter((r) => r && typeof r === 'object').map((r) => {
-    const clean = cleanReceipt(r);
+    const clean = cleanReceipt(r, categories);
     const img = typeof r.image === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(r.image) ? r.image : null;
     return { ...clean, image: img };
   });
   const trips = (Array.isArray(obj.trips) ? obj.trips : []).filter((t) => t && typeof t === 'object').map(cleanTrip);
-  const settings = obj.settings && typeof obj.settings === 'object' ? obj.settings : {};
   const rates = Array.isArray(settings.rates) ? cleanRates(settings.rates) : null;
   const model = typeof settings.model === 'string' ? cleanModelId(settings.model) : '';
-  return { receipts, trips, settings: { rates, model } };
+  return { receipts, trips, settings: { rates, model, categories } };
 }
 
 export const DEFAULT_MODEL = 'gemini-3.1-flash-lite';
@@ -484,7 +609,7 @@ export function cleanModelId(value) {
 }
 
 /** JSON schema sent to Gemini for structured receipt output. */
-export function receiptSchema() {
+export function receiptSchema(custom = []) {
   return {
     type: 'OBJECT',
     properties: {
@@ -492,7 +617,7 @@ export function receiptSchema() {
       date: { type: 'STRING', description: 'Purchase date as YYYY-MM-DD, or empty if not shown' },
       total: { type: 'NUMBER', description: 'Final amount paid, including tax' },
       tax: { type: 'NUMBER', description: 'Sales tax amount, or 0 if not shown' },
-      category: { type: 'STRING', enum: CATEGORIES, description: 'Best matching business expense category' },
+      category: { type: 'STRING', enum: allCategories(custom), description: 'Best matching business expense category' },
       notes: { type: 'STRING', description: 'Short description of what was bought (a few words)' },
     },
     required: ['vendor', 'date', 'total', 'category'],
@@ -506,22 +631,30 @@ export const RECEIPT_PROMPT = [
   'Use "Car and truck" for fuel, parking, tolls and vehicle costs; "Meals" for food and drinks;',
   '"Tools/equipment" for tools and machines; "Supplies" for materials used up on jobs.',
   'If a value is not on the receipt, use an empty string or 0. Do not guess a date.',
+  'Never make up information that is not on the receipt.',
 ].join(' ');
 
+/** The prompt, plus a line about the person's own categories when they have any. */
+export function buildReceiptPrompt(custom = []) {
+  const mine = cleanCustomCategories(custom);
+  if (!mine.length) return RECEIPT_PROMPT;
+  return `${RECEIPT_PROMPT} The person also uses their own categories: ${mine.map((c) => `"${c}"`).join(', ')}. Pick one of those when it fits better than a default.`;
+}
+
 /** Build the generateContent request body. */
-export function buildReceiptRequest(base64Jpeg) {
+export function buildReceiptRequest(base64Jpeg, custom = []) {
   return {
     contents: [{
       role: 'user',
       parts: [
         { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } },
-        { text: RECEIPT_PROMPT },
+        { text: buildReceiptPrompt(custom) },
       ],
     }],
     generationConfig: {
       temperature: 0,
       responseMimeType: 'application/json',
-      responseSchema: receiptSchema(),
+      responseSchema: receiptSchema(custom),
     },
   };
 }
@@ -568,13 +701,13 @@ export function totalsShareText(totals, year) {
 }
 
 /** One-line description of a receipt, for sharing. */
-export function receiptShareText(r) {
+export function receiptShareText(r, custom = []) {
   const x = r || {};
   const parts = [x.vendor ? cleanText(x.vendor, 120) : 'Receipt'];
   const d = normalizeDate(x.date);
   if (d) parts.push(d);
   if (x.totalCents !== null && x.totalCents !== undefined) parts.push(`$${formatMoney(x.totalCents)}`);
-  parts.push(normalizeCategory(x.category));
+  parts.push(normalizeCategory(x.category, custom));
   const notes = cleanText(x.notes, 300);
   return notes ? `${parts.join(' · ')}\n${notes}` : parts.join(' · ');
 }
