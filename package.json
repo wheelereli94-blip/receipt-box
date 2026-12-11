@@ -1,0 +1,10 @@
+{
+  "name": "receipt-box",
+  "private": true,
+  "type": "module",
+  "description": "Snap receipts and log mileage. Static site, no build step, no dependencies.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  }
+}

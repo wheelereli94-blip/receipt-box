@@ -1,0 +1,44 @@
+// Calls Google Gemini from the browser with the visitor's own key.
+// No key is ever stored in this code; it comes from the visitor's localStorage.
+
+import { buildReceiptRequest, extractGeminiText, geminiErrorMessage, parseReceiptJson, cleanModelId, DEFAULT_MODEL } from './logic.js';
+
+const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const TIMEOUT_MS = 60_000;
+
+/**
+ * Read a receipt photo. Returns { vendor, date, totalCents, taxCents, category, notes }.
+ * Throws an Error with a plain message on any problem.
+ */
+export async function readReceipt({ apiKey, model, base64Jpeg }) {
+  const key = String(apiKey || '').trim();
+  if (!key) throw new Error('Add your Gemini key in Settings first.');
+  const modelId = cleanModelId(model) || DEFAULT_MODEL;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  let res;
+  try {
+    res = await fetch(`${BASE}${encodeURIComponent(modelId)}:generateContent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': key,
+      },
+      body: JSON.stringify(buildReceiptRequest(base64Jpeg)),
+      signal: controller.signal,
+    });
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('Google took too long to answer. Try again.');
+    throw new Error('Could not reach Google. Check your internet connection.');
+  } finally {
+    clearTimeout(timer);
+  }
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+  if (!res.ok) throw new Error(geminiErrorMessage(res.status, body));
+  return parseReceiptJson(extractGeminiText(body));
+}

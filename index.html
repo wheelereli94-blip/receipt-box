@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Snap receipts and log mileage. Get a ready-to-hand-over expense sheet for tax time. Your data stays in your browser.">
+  <meta name="theme-color" content="#0f766e">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Receipt Box: receipts and mileage for 1099 workers</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M9 7h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-row">
+      <h1 class="brand">Receipt Box</h1>
+      <label class="year-pick">
+        <span>Tax year</span>
+        <select id="year-select" aria-label="Tax year"></select>
+      </label>
+    </div>
+    <nav class="tabs wrap" aria-label="Sections">
+      <button type="button" class="tab" data-tab="receipts" aria-current="page">Receipts</button>
+      <button type="button" class="tab" data-tab="mileage">Mileage</button>
+      <button type="button" class="tab" data-tab="totals">Totals</button>
+      <button type="button" class="tab" data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <noscript><p class="note warn">Receipt Box needs JavaScript turned on.</p></noscript>
+    <p id="boot-error" class="note warn" hidden></p>
+
+    <!-- RECEIPTS -->
+    <section id="tab-receipts" class="panel" aria-labelledby="h-receipts">
+      <h2 id="h-receipts" class="sr-only">Receipts</h2>
+      <div class="add-row">
+        <label class="btn primary file-btn">
+          <input id="snap-input" type="file" accept="image/*" capture="environment" class="sr-only">
+          Snap a receipt
+        </label>
+        <label class="btn file-btn">
+          <input id="pick-input" type="file" accept="image/*" class="sr-only">
+          Choose a photo
+        </label>
+        <button type="button" id="manual-btn" class="btn">Type one in</button>
+      </div>
+      <p id="key-hint" class="note" hidden>Tip: add a free Gemini key in <a href="#settings" data-goto="settings">Settings</a> and your photos will fill in the details for you. Without a key you can type them in.</p>
+      <p class="summary-line" id="receipts-summary" aria-live="polite"></p>
+      <ul id="receipt-list" class="list" aria-label="Receipts"></ul>
+      <p id="receipts-empty" class="empty" hidden>No receipts for this year yet. Snap one to get started.</p>
+    </section>
+
+    <!-- MILEAGE -->
+    <section id="tab-mileage" class="panel" aria-labelledby="h-mileage" hidden>
+      <h2 id="h-mileage" class="sr-only">Mileage</h2>
+      <button type="button" id="add-trip-btn" class="btn primary">Add a trip</button>
+      <p class="summary-line" id="mileage-summary" aria-live="polite"></p>
+      <ul id="trip-list" class="list" aria-label="Trips"></ul>
+      <p id="trips-empty" class="empty" hidden>No trips for this year yet. Add the miles you drive for work.</p>
+    </section>
+
+    <!-- TOTALS -->
+    <section id="tab-totals" class="panel" aria-labelledby="h-totals" hidden>
+      <h2 id="h-totals">Totals for <span class="year-label"></span></h2>
+      <div class="cards">
+        <div class="card"><span class="card-label">Receipts</span><span class="card-value" id="t-receipts">0.00</span></div>
+        <div class="card"><span class="card-label">Mileage deduction</span><span class="card-value" id="t-mileage">0.00</span></div>
+        <div class="card strong"><span class="card-label">All together</span><span class="card-value" id="t-grand">0.00</span></div>
+      </div>
+      <table class="table" aria-describedby="h-totals">
+        <thead><tr><th scope="col">Category</th><th scope="col" class="num">Count</th><th scope="col" class="num">Amount</th></tr></thead>
+        <tbody id="totals-body"></tbody>
+        <tfoot id="totals-foot"></tfoot>
+      </table>
+      <h3>Hand it over</h3>
+      <div class="add-row">
+        <button type="button" id="csv-receipts" class="btn">Download receipts (CSV)</button>
+        <button type="button" id="csv-mileage" class="btn">Download mileage (CSV)</button>
+        <button type="button" id="print-btn" class="btn primary">Print summary</button>
+      </div>
+      <p class="note">CSV files open in any spreadsheet app. "Print summary" opens a clean page you can print or save as PDF.</p>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="panel" aria-labelledby="h-settings" hidden>
+      <h2 id="h-settings">Settings</h2>
+
+      <form id="key-form" class="box" autocomplete="off">
+        <h3>Reading receipts with AI</h3>
+        <p>Receipt Box uses Google Gemini with <strong>your own key</strong>. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a>.</p>
+        <p class="note">On the free tier Google may use what you send to improve its products, so don't send anything you're not okay with.</p>
+        <label for="api-key">Gemini key</label>
+        <div class="inline">
+          <input id="api-key" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste your key here">
+          <button type="button" id="toggle-key" class="btn small" aria-pressed="false">Show</button>
+        </div>
+        <label for="model-id">Model</label>
+        <input id="model-id" type="text" spellcheck="false" autocapitalize="off" autocomplete="off">
+        <p class="note">Leave as is unless you know you want a different Gemini model.</p>
+        <div class="add-row">
+          <button type="submit" class="btn primary">Save</button>
+          <button type="button" id="remove-key" class="btn">Remove key</button>
+        </div>
+        <p class="note">Your key is saved only in this browser. It is sent only to Google, when you read a receipt.</p>
+      </form>
+
+      <form id="rates-form" class="box">
+        <h3>Mileage rate</h3>
+        <p>Your deduction is miles times the rate per mile. These start as the IRS standard business rates. The rate in effect on a trip's date is filled in for you.</p>
+        <table class="table rates">
+          <thead><tr><th scope="col">Starts on</th><th scope="col">Dollars per mile</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+          <tbody id="rates-body"></tbody>
+        </table>
+        <div class="add-row">
+          <button type="button" id="add-rate" class="btn small">Add a rate</button>
+          <button type="button" id="reset-rates" class="btn small">Reset to starting rates</button>
+          <button type="submit" class="btn primary">Save rates</button>
+        </div>
+        <p class="note">When a new year starts, enter the current IRS rate here (look it up on irs.gov). Changing a rate does not change trips you already saved.</p>
+      </form>
+
+      <div class="box">
+        <h3>Backup</h3>
+        <p>Your receipts live only in this browser. Save a backup file now and then, or before you switch phones.</p>
+        <div class="add-row">
+          <button type="button" id="backup-btn" class="btn">Download backup</button>
+          <label class="btn file-btn">
+            <input id="restore-input" type="file" accept="application/json,.json" class="sr-only">
+            Restore from backup
+          </label>
+        </div>
+        <p class="note">The backup holds your receipts, photos, trips and rates. It does not hold your Gemini key. Restoring replaces what is here now.</p>
+      </div>
+
+      <div class="box danger-box">
+        <h3>Delete all my data</h3>
+        <p>This removes every receipt, photo, trip, rate and your saved key from this browser. It cannot be undone.</p>
+        <button type="button" id="delete-all" class="btn danger">Delete all my data</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <p><strong>Not tax advice. Check with a tax professional.</strong></p>
+    <p>Your data stays in your browser. Photos go only to Google, with your own key, when you ask it to read one.</p>
+    <!-- CREDIT LINE PLACEHOLDER: add a "made by" credit here later. -->
+  </footer>
+
+  <!-- Receipt editor -->
+  <dialog id="receipt-dialog" aria-labelledby="receipt-dialog-title">
+    <form id="receipt-form" novalidate>
+      <h2 id="receipt-dialog-title">Receipt</h2>
+      <figure id="receipt-photo-wrap" class="photo" hidden>
+        <img id="receipt-photo" alt="Photo of the receipt">
+      </figure>
+      <div class="add-row" id="ai-row" hidden>
+        <button type="button" id="ai-read" class="btn small">Read with AI</button>
+      </div>
+      <p id="ai-status" class="status" role="status" aria-live="polite"></p>
+      <label for="r-vendor">Store or vendor</label>
+      <input id="r-vendor" name="vendor" type="text" maxlength="120" autocomplete="off">
+      <div class="two">
+        <div>
+          <label for="r-date">Date</label>
+          <input id="r-date" name="date" type="date" required>
+        </div>
+        <div>
+          <label for="r-category">Category</label>
+          <select id="r-category" name="category"></select>
+        </div>
+      </div>
+      <div class="two">
+        <div>
+          <label for="r-total">Total paid ($)</label>
+          <input id="r-total" name="total" type="text" inputmode="decimal" autocomplete="off" required placeholder="0.00">
+        </div>
+        <div>
+          <label for="r-tax">Tax ($, optional)</label>
+          <input id="r-tax" name="tax" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+        </div>
+      </div>
+      <label for="r-notes">Notes (what it was for)</label>
+      <input id="r-notes" name="notes" type="text" maxlength="300" autocomplete="off">
+      <p id="receipt-error" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="receipt-delete" class="btn danger" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Trip editor -->
+  <dialog id="trip-dialog" aria-labelledby="trip-dialog-title">
+    <form id="trip-form" novalidate>
+      <h2 id="trip-dialog-title">Trip</h2>
+      <label for="t-date">Date</label>
+      <input id="t-date" name="date" type="date" required>
+      <div class="two">
+        <div>
+          <label for="t-from">From</label>
+          <input id="t-from" name="from" type="text" maxlength="120" autocomplete="off">
+        </div>
+        <div>
+          <label for="t-to">To</label>
+          <input id="t-to" name="to" type="text" maxlength="120" autocomplete="off">
+        </div>
+      </div>
+      <label for="t-purpose">Business purpose</label>
+      <input id="t-purpose" name="purpose" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Job at client site, supply run">
+      <div class="two">
+        <div>
+          <label for="t-miles">Miles</label>
+          <input id="t-miles" name="miles" type="text" inputmode="decimal" autocomplete="off" required placeholder="0.0">
+        </div>
+        <div>
+          <label for="t-rate">Rate ($ per mile)</label>
+          <input id="t-rate" name="rate" type="text" inputmode="decimal" autocomplete="off" placeholder="enter the current IRS rate">
+        </div>
+      </div>
+      <label class="check"><input id="t-round" type="checkbox"> Round trip (double the miles)</label>
+      <p id="t-rate-note" class="note"></p>
+      <p class="deduction">Deduction: $<span id="t-deduction">0.00</span></p>
+      <p id="trip-error" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="trip-delete" class="btn danger" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Printable summary (filled in when you press Print summary) -->
+  <div id="print-area" class="print-area" aria-hidden="true"></div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

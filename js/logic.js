@@ -1,0 +1,529 @@
+// Pure logic for Receipt Box. No DOM, no browser APIs, so it can be tested
+// with plain `node --test`. Money is kept as whole cents to avoid rounding drift.
+
+export const CATEGORIES = [
+  'Supplies',
+  'Car and truck',
+  'Meals',
+  'Office',
+  'Tools/equipment',
+  'Phone/internet',
+  'Insurance',
+  'Advertising',
+  'Travel',
+  'Rent or lease',
+  'Repairs',
+  'Contract labor',
+  'Licenses and fees',
+  'Other',
+];
+
+// Words people (or the model) might use, mapped to our categories.
+const CATEGORY_ALIASES = {
+  supply: 'Supplies', supplies: 'Supplies', materials: 'Supplies',
+  car: 'Car and truck', truck: 'Car and truck', vehicle: 'Car and truck',
+  fuel: 'Car and truck', gas: 'Car and truck', gasoline: 'Car and truck',
+  parking: 'Car and truck', tolls: 'Car and truck', 'car and truck expenses': 'Car and truck',
+  meal: 'Meals', meals: 'Meals', food: 'Meals', restaurant: 'Meals', 'meals and entertainment': 'Meals',
+  office: 'Office', 'office expense': 'Office', 'office supplies': 'Office',
+  tools: 'Tools/equipment', tool: 'Tools/equipment', equipment: 'Tools/equipment',
+  'tools and equipment': 'Tools/equipment',
+  phone: 'Phone/internet', internet: 'Phone/internet', utilities: 'Phone/internet',
+  'phone and internet': 'Phone/internet',
+  insurance: 'Insurance',
+  advertising: 'Advertising', marketing: 'Advertising', ads: 'Advertising',
+  travel: 'Travel', lodging: 'Travel', hotel: 'Travel', airfare: 'Travel',
+  rent: 'Rent or lease', lease: 'Rent or lease', 'rent or lease': 'Rent or lease',
+  repair: 'Repairs', repairs: 'Repairs', maintenance: 'Repairs', 'repairs and maintenance': 'Repairs',
+  'contract labor': 'Contract labor', labor: 'Contract labor', subcontractor: 'Contract labor',
+  license: 'Licenses and fees', licenses: 'Licenses and fees', fees: 'Licenses and fees',
+  'taxes and licenses': 'Licenses and fees',
+};
+
+export const MILEAGE_LABEL = 'Business miles';
+
+// Starting mileage rates in dollars per mile. Source: irs.gov
+// https://www.irs.gov/tax-professionals/standard-mileage-rates
+// 2026 changed mid-year (Announcement 2026-11): 72.5 cents through June 30, 76 cents from July 1.
+// Users can edit these in Settings.
+export const DEFAULT_RATES = [
+  { start: '2025-01-01', rate: 0.70 },
+  { start: '2026-01-01', rate: 0.725 },
+  { start: '2026-07-01', rate: 0.76 },
+];
+
+export const MAX_CENTS = 100_000_000; // $1,000,000 per receipt is plenty
+export const MAX_MILES = 10_000; // per trip
+export const MAX_RATE = 10; // dollars per mile
+
+/** Clamp a number into [min, max]. Non-numbers become min. */
+export function clamp(n, min, max) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return min;
+  return Math.min(max, Math.max(min, x));
+}
+
+/**
+ * Turn user or model input ("$1,234.56", 12.3, "12") into whole cents.
+ * Returns null when there is no usable number. Negative values become 0.
+ */
+export function toCents(value) {
+  if (value === null || value === undefined) return null;
+  let n;
+  if (typeof value === 'number') {
+    n = value;
+  } else {
+    const s = String(value).trim().replace(/[$\s,]/g, '');
+    if (s === '' || !/^-?\d*\.?\d+$/.test(s)) return null;
+    n = Number(s);
+  }
+  if (!Number.isFinite(n)) return null;
+  return Math.round(clamp(n, 0, MAX_CENTS / 100) * 100);
+}
+
+/** Format cents as "1,234.56" (no currency sign). */
+export function formatMoney(cents) {
+  const c = Math.round(Number(cents) || 0);
+  const sign = c < 0 ? '-' : '';
+  const abs = Math.abs(c);
+  const dollars = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${sign}${dollars}.${String(abs % 100).padStart(2, '0')}`;
+}
+
+/** Cents as a plain decimal string for CSV ("1234.56"). */
+export function centsToPlain(cents) {
+  const c = Math.round(Number(cents) || 0);
+  return (c / 100).toFixed(2);
+}
+
+function isRealDate(y, m, d) {
+  if (y < 1900 || y > 2200 || m < 1 || m > 12 || d < 1) return false;
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return d <= days;
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+/**
+ * Normalize a date to "YYYY-MM-DD". Accepts YYYY-MM-DD, YYYY/MM/DD,
+ * MM/DD/YYYY, MM-DD-YYYY and MM/DD/YY (US order). Returns '' if not valid.
+ */
+export function normalizeDate(value) {
+  if (value === null || value === undefined) return '';
+  const s = String(value).trim();
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/);
+  if (m) {
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    return isRealDate(y, mo, d) ? `${y}-${pad2(mo)}-${pad2(d)}` : '';
+  }
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);
+  if (m) {
+    let y = Number(m[3]);
+    if (m[3].length === 2) y += 2000;
+    const [mo, d] = [Number(m[1]), Number(m[2])];
+    return isRealDate(y, mo, d) ? `${y}-${pad2(mo)}-${pad2(d)}` : '';
+  }
+  return '';
+}
+
+/** Year of a "YYYY-MM-DD" date as a number, or null. */
+export function yearOf(date) {
+  const d = normalizeDate(date);
+  return d ? Number(d.slice(0, 4)) : null;
+}
+
+/** Map any category text to one of CATEGORIES (falls back to "Other"). */
+export function normalizeCategory(value) {
+  if (typeof value !== 'string') return 'Other';
+  const s = value.trim().toLowerCase();
+  if (!s) return 'Other';
+  const exact = CATEGORIES.find((c) => c.toLowerCase() === s);
+  if (exact) return exact;
+  if (CATEGORY_ALIASES[s]) return CATEGORY_ALIASES[s];
+  for (const [alias, cat] of Object.entries(CATEGORY_ALIASES)) {
+    if (s.includes(alias)) return cat;
+  }
+  return 'Other';
+}
+
+/** Trim and cap a text field. */
+export function cleanText(value, max = 200) {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/**
+ * Parse the model's JSON answer for a receipt into safe, editable fields.
+ * Accepts a string (possibly wrapped in ``` fences) or an object.
+ * Throws an Error with a plain message if nothing usable is found.
+ */
+export function parseReceiptJson(input) {
+  let obj = input;
+  if (typeof input === 'string') {
+    let s = input.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    try {
+      obj = JSON.parse(s);
+    } catch {
+      const start = s.indexOf('{');
+      const end = s.lastIndexOf('}');
+      if (start === -1 || end <= start) throw new Error('The AI answer was not readable. Please fill in the fields yourself.');
+      try {
+        obj = JSON.parse(s.slice(start, end + 1));
+      } catch {
+        throw new Error('The AI answer was not readable. Please fill in the fields yourself.');
+      }
+    }
+  }
+  if (Array.isArray(obj)) obj = obj[0];
+  if (!obj || typeof obj !== 'object') {
+    throw new Error('The AI answer was empty. Please fill in the fields yourself.');
+  }
+  const totalCents = toCents(obj.total ?? obj.totalAmount ?? obj.amount);
+  let taxCents = toCents(obj.tax ?? obj.taxAmount);
+  if (taxCents !== null && totalCents !== null && taxCents > totalCents) taxCents = null;
+  return {
+    vendor: cleanText(obj.vendor ?? obj.merchant ?? obj.store, 120),
+    date: normalizeDate(obj.date),
+    totalCents,
+    taxCents,
+    category: normalizeCategory(obj.category),
+    notes: cleanText(obj.notes ?? obj.description, 300),
+  };
+}
+
+/**
+ * Pull the text out of a Gemini generateContent response.
+ * Throws an Error with a plain message if the answer was blocked or empty.
+ */
+export function extractGeminiText(data) {
+  if (!data || typeof data !== 'object') throw new Error('Google sent back an empty answer. Try again.');
+  const block = data.promptFeedback && data.promptFeedback.blockReason;
+  if (block) throw new Error(`Google blocked this request (${block}). Try a clearer photo or enter it by hand.`);
+  const cand = Array.isArray(data.candidates) ? data.candidates[0] : null;
+  if (!cand) throw new Error('Google sent back no answer. Try again.');
+  const parts = (cand.content && Array.isArray(cand.content.parts)) ? cand.content.parts : [];
+  const text = parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('').trim();
+  const reason = cand.finishReason;
+  if (!text) {
+    if (reason && !['STOP', 'MAX_TOKENS'].includes(reason)) {
+      throw new Error(`Google blocked this answer (${reason}). Try a clearer photo or enter it by hand.`);
+    }
+    throw new Error('Google sent back an empty answer. Try again.');
+  }
+  return text;
+}
+
+/** Plain-words message for a failed Gemini call. body may be parsed JSON or null. */
+export function geminiErrorMessage(status, body) {
+  const err = body && body.error ? body.error : {};
+  const msg = String(err.message || '');
+  const details = JSON.stringify(err.details || '');
+  if (status === 400 && /API_KEY_INVALID|API key not valid/i.test(msg + details)) {
+    return 'Your Gemini key did not work. Check it in Settings.';
+  }
+  if (status === 401 || status === 403) {
+    return 'Google refused this key. Check the key in Settings, or make sure the Gemini API is turned on for it.';
+  }
+  if (status === 404) {
+    return 'That model name was not found. Check the model in Settings.';
+  }
+  if (status === 429) {
+    return 'Too many requests for now (rate limit). Wait a minute and try again.';
+  }
+  if (status >= 500) {
+    return 'Google is busy or having trouble. Try again in a moment.';
+  }
+  if (status === 400) {
+    return `Google could not handle this request${msg ? `: ${msg.slice(0, 160)}` : '.'}`;
+  }
+  return `Something went wrong (error ${status}). Try again.`;
+}
+
+/** Miles rounded to 1 decimal and clamped. Returns null if not a number. */
+export function cleanMiles(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const n = Number(String(value).replace(/,/g, '').trim());
+  if (!Number.isFinite(n)) return null;
+  return Math.round(clamp(n, 0, MAX_MILES) * 10) / 10;
+}
+
+/** Rate in dollars per mile, up to 4 decimals. Accepts "0.725", "$0.725", or cents like "72.5c". */
+export function cleanRate(value) {
+  if (value === null || value === undefined) return null;
+  let s = String(value).trim().toLowerCase().replace(/[$\s]/g, '');
+  if (s === '') return null;
+  let cents = false;
+  if (/(c|¢|cents?)$/.test(s)) {
+    cents = true;
+    s = s.replace(/(cents?|c|¢)$/, '');
+  }
+  let n = Number(s);
+  if (!Number.isFinite(n) || n < 0) return null;
+  if (cents) n /= 100;
+  if (n > MAX_RATE) return null;
+  return Math.round(n * 10000) / 10000;
+}
+
+/** Deduction in cents for a trip: miles x rate. */
+export function mileageDeductionCents(miles, rate) {
+  const m = cleanMiles(miles);
+  const r = cleanRate(rate);
+  if (m === null || r === null) return 0;
+  return Math.round(m * r * 100);
+}
+
+/** Validate and sort a rate list [{start, rate}]. Bad rows are dropped. */
+export function cleanRates(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const row of list) {
+    if (!row) continue;
+    const start = normalizeDate(row.start);
+    const rate = cleanRate(row.rate);
+    if (start && rate !== null) out.push({ start, rate });
+  }
+  out.sort((a, b) => a.start.localeCompare(b.start));
+  // Keep the last entry for duplicate start dates.
+  return out.filter((r, i) => i === out.length - 1 || out[i + 1].start !== r.start);
+}
+
+/**
+ * The rate for a trip date: the latest period that started on or before it.
+ * Returns null if no period covers it, or if the newest period is from an
+ * earlier year (a new year's IRS rate has not been entered yet).
+ */
+export function rateForDate(rates, date) {
+  const d = normalizeDate(date);
+  if (!d) return null;
+  const list = cleanRates(rates);
+  let found = null;
+  for (const r of list) {
+    if (r.start <= d) found = r;
+  }
+  if (!found) return null;
+  if (found.start.slice(0, 4) !== d.slice(0, 4)) return null;
+  return found.rate;
+}
+
+/** Years that have any receipts or trips, newest first, always including `alsoYear`. */
+export function yearsPresent(receipts = [], trips = [], alsoYear) {
+  const set = new Set();
+  for (const r of receipts) { const y = yearOf(r.date); if (y) set.add(y); }
+  for (const t of trips) { const y = yearOf(t.date); if (y) set.add(y); }
+  if (alsoYear) set.add(Number(alsoYear));
+  return [...set].sort((a, b) => b - a);
+}
+
+/** Totals for one year (or all years when year is null). */
+export function computeTotals(receipts = [], trips = [], year = null) {
+  const inYear = (item) => year === null || yearOf(item.date) === Number(year);
+  const byCategory = {};
+  let receiptCents = 0;
+  let taxCents = 0;
+  let receiptCount = 0;
+  for (const r of receipts) {
+    if (!inYear(r)) continue;
+    const cat = normalizeCategory(r.category);
+    const cents = Math.round(Number(r.totalCents) || 0);
+    if (!byCategory[cat]) byCategory[cat] = { count: 0, cents: 0, taxCents: 0 };
+    byCategory[cat].count += 1;
+    byCategory[cat].cents += cents;
+    byCategory[cat].taxCents += Math.round(Number(r.taxCents) || 0);
+    receiptCents += cents;
+    taxCents += Math.round(Number(r.taxCents) || 0);
+    receiptCount += 1;
+  }
+  let miles = 0;
+  let mileageCents = 0;
+  let tripCount = 0;
+  for (const t of trips) {
+    if (!inYear(t)) continue;
+    miles += cleanMiles(t.miles) || 0;
+    mileageCents += mileageDeductionCents(t.miles, t.rate);
+    tripCount += 1;
+  }
+  miles = Math.round(miles * 10) / 10;
+  const categories = CATEGORIES.filter((c) => byCategory[c]).map((c) => ({ category: c, ...byCategory[c] }));
+  return {
+    categories,
+    receiptCents,
+    taxCents,
+    receiptCount,
+    miles,
+    mileageCents,
+    tripCount,
+    grandCents: receiptCents + mileageCents,
+  };
+}
+
+/** Quote one CSV cell. Text cells that start like a formula get a leading quote mark. */
+export function csvCell(value, isText = true) {
+  let s = value === null || value === undefined ? '' : String(value);
+  if (isText && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (/[",\r\n]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+/** Build CSV text from a header row and rows. numericCols lists column indexes that hold numbers. */
+export function toCsv(header, rows, numericCols = []) {
+  const num = new Set(numericCols);
+  const lines = [header.map((h) => csvCell(h)).join(',')];
+  for (const row of rows) {
+    lines.push(row.map((v, i) => csvCell(v, !num.has(i))).join(','));
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+
+const byDate = (a, b) => String(a.date || '').localeCompare(String(b.date || ''));
+
+export function receiptsCsv(receipts = [], year = null) {
+  const rows = receipts
+    .filter((r) => year === null || yearOf(r.date) === Number(year))
+    .slice()
+    .sort(byDate)
+    .map((r) => [
+      r.date || '',
+      r.vendor || '',
+      normalizeCategory(r.category),
+      centsToPlain(r.totalCents),
+      r.taxCents === null || r.taxCents === undefined ? '' : centsToPlain(r.taxCents),
+      r.notes || '',
+      r.hasImage ? 'yes' : 'no',
+    ]);
+  return toCsv(['Date', 'Vendor', 'Category', 'Total', 'Tax', 'Notes', 'Photo saved'], rows, [3, 4]);
+}
+
+export function mileageCsv(trips = [], year = null) {
+  const rows = trips
+    .filter((t) => year === null || yearOf(t.date) === Number(year))
+    .slice()
+    .sort(byDate)
+    .map((t) => [
+      t.date || '',
+      t.from || '',
+      t.to || '',
+      t.purpose || '',
+      (cleanMiles(t.miles) ?? 0).toFixed(1),
+      cleanRate(t.rate) === null ? '' : String(cleanRate(t.rate)),
+      centsToPlain(mileageDeductionCents(t.miles, t.rate)),
+    ]);
+  return toCsv(['Date', 'From', 'To', 'Purpose', 'Miles', 'Rate per mile', 'Deduction'], rows, [4, 5, 6]);
+}
+
+/** Clean one receipt record (from a form or a backup). Image handling is done elsewhere. */
+export function cleanReceipt(r) {
+  const now = new Date().toISOString();
+  const total = typeof r.totalCents === 'number' ? Math.round(clamp(r.totalCents, 0, MAX_CENTS)) : 0;
+  const tax = typeof r.taxCents === 'number' ? Math.round(clamp(r.taxCents, 0, MAX_CENTS)) : null;
+  return {
+    id: cleanText(r.id, 64) || null,
+    createdAt: cleanText(r.createdAt, 40) || now,
+    updatedAt: cleanText(r.updatedAt, 40) || now,
+    vendor: cleanText(r.vendor, 120),
+    date: normalizeDate(r.date),
+    totalCents: total,
+    taxCents: tax,
+    category: normalizeCategory(r.category),
+    notes: cleanText(r.notes, 300),
+  };
+}
+
+/** Clean one trip record. */
+export function cleanTrip(t) {
+  const now = new Date().toISOString();
+  return {
+    id: cleanText(t.id, 64) || null,
+    createdAt: cleanText(t.createdAt, 40) || now,
+    updatedAt: cleanText(t.updatedAt, 40) || now,
+    date: normalizeDate(t.date),
+    from: cleanText(t.from, 120),
+    to: cleanText(t.to, 120),
+    purpose: cleanText(t.purpose, 200),
+    miles: cleanMiles(t.miles) ?? 0,
+    rate: cleanRate(t.rate),
+  };
+}
+
+export const BACKUP_APP = 'receipt-box';
+export const BACKUP_VERSION = 1;
+
+/**
+ * Check a parsed backup file and return cleaned data.
+ * Images stay as data URL strings (only image/jpeg|png|webp) for the caller to turn into Blobs.
+ */
+export function parseBackup(obj) {
+  if (!obj || typeof obj !== 'object' || obj.app !== BACKUP_APP) {
+    throw new Error('This file is not a Receipt Box backup.');
+  }
+  if (Number(obj.version) > BACKUP_VERSION) {
+    throw new Error('This backup is from a newer version of Receipt Box.');
+  }
+  const receipts = (Array.isArray(obj.receipts) ? obj.receipts : []).filter((r) => r && typeof r === 'object').map((r) => {
+    const clean = cleanReceipt(r);
+    const img = typeof r.image === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(r.image) ? r.image : null;
+    return { ...clean, image: img };
+  });
+  const trips = (Array.isArray(obj.trips) ? obj.trips : []).filter((t) => t && typeof t === 'object').map(cleanTrip);
+  const settings = obj.settings && typeof obj.settings === 'object' ? obj.settings : {};
+  const rates = Array.isArray(settings.rates) ? cleanRates(settings.rates) : null;
+  const model = typeof settings.model === 'string' ? cleanModelId(settings.model) : '';
+  return { receipts, trips, settings: { rates, model } };
+}
+
+export const DEFAULT_MODEL = 'gemini-3.1-flash-lite';
+
+/** Keep a model id to safe characters so it can go into the URL path. */
+export function cleanModelId(value) {
+  const s = String(value || '').trim().replace(/^models\//, '');
+  return /^[A-Za-z0-9._-]{1,80}$/.test(s) ? s : '';
+}
+
+/** JSON schema sent to Gemini for structured receipt output. */
+export function receiptSchema() {
+  return {
+    type: 'OBJECT',
+    properties: {
+      vendor: { type: 'STRING', description: 'Store or business name on the receipt' },
+      date: { type: 'STRING', description: 'Purchase date as YYYY-MM-DD, or empty if not shown' },
+      total: { type: 'NUMBER', description: 'Final amount paid, including tax' },
+      tax: { type: 'NUMBER', description: 'Sales tax amount, or 0 if not shown' },
+      category: { type: 'STRING', enum: CATEGORIES, description: 'Best matching business expense category' },
+      notes: { type: 'STRING', description: 'Short description of what was bought (a few words)' },
+    },
+    required: ['vendor', 'date', 'total', 'category'],
+  };
+}
+
+export const RECEIPT_PROMPT = [
+  'Read this receipt photo for a self-employed person tracking business expenses.',
+  'Return the vendor name, purchase date (YYYY-MM-DD), the final total paid, the sales tax,',
+  'a short note of what was bought, and the best matching category from the list.',
+  'Use "Car and truck" for fuel, parking, tolls and vehicle costs; "Meals" for food and drinks;',
+  '"Tools/equipment" for tools and machines; "Supplies" for materials used up on jobs.',
+  'If a value is not on the receipt, use an empty string or 0. Do not guess a date.',
+].join(' ');
+
+/** Build the generateContent request body. */
+export function buildReceiptRequest(base64Jpeg) {
+  return {
+    contents: [{
+      role: 'user',
+      parts: [
+        { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } },
+        { text: RECEIPT_PROMPT },
+      ],
+    }],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: 'application/json',
+      responseSchema: receiptSchema(),
+    },
+  };
+}
+
+/** Today's date as YYYY-MM-DD in local time. */
+export function todayLocal(now = new Date()) {
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+}
