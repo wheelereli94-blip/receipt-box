@@ -58,6 +58,34 @@ themselves in.
   you're not okay with.
 - Clearing your browser data, or using **Delete all my data**, erases everything. Download a backup now and then.
 
+## Google Play
+
+This app can also ship on Google Play as a Trusted Web Activity (TWA): a small Android app that opens the live site
+(<https://wheelereli94-blip.github.io/receipt-box/>) full screen in Chrome, with no browser bar.
+
+- `android/twa-manifest.json`: the [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) config. Package name
+  `app.by5.receiptbox`, launcher name "Receipt Box", version 1.0.0 (code 1).
+- `android/.gitignore`: keeps signing keys and build outputs out of git.
+- `play/listing.md`: store listing draft (name, descriptions, content rating, Data safety and App access answers, screenshot list).
+- `play/icon-512.png` and `play/feature-graphic.png`: store graphics. Redraw with `python3 tools/make-play-images.py`.
+- `privacy.html`: the privacy policy (linked in the footer; use its live address in Play Console).
+
+The build happens **after the site is public**, because Bubblewrap downloads the icons from the live site and the
+Android app checks `https://wheelereli94-blip.github.io/.well-known/assetlinks.json` (in the
+`wheelereli94-blip.github.io` repo) to open without a browser bar. Then, on a computer with Node:
+
+1. `npm i -g @bubblewrap/cli`
+2. In `android/`, create your own signing key (keep the file and its passwords safe; they are never committed):
+   `keytool -genkeypair -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000`
+3. In `android/`: `bubblewrap update --skipVersionUpgrade` (creates the Android project from `twa-manifest.json`),
+   then `bubblewrap build`. Upload `app-release-bundle.aab` in Play Console.
+4. In Play Console, open App integrity, copy the app signing key's SHA-256 fingerprint and paste it into
+   `.well-known/assetlinks.json` in the user-site repo for `app.by5.receiptbox`.
+
+Bubblewrap's Android template targets API level 36, which Google Play requires for new apps (`twa-manifest.json` has no
+target SDK setting; `minSdkVersion` is Bubblewrap's default, 24). For each new release, raise `appVersionCode` and
+`appVersionName` (for example with `bubblewrap update`).
+
 ## Run it locally
 
 There is no build step. Serve the folder with any static file server and open it in a browser
