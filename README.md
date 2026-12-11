@@ -58,6 +58,8 @@ themselves in.
   you're not okay with.
 - Clearing your browser data, or using **Delete all my data**, erases everything. Download a backup now and then.
 
+- **BY5 links:** after you have totals, a small note (you can hide it) and a footer line link to BY5's free sign-up. Links carry UTM tags that say only which tool and spot the click came from (built in `js/by5-link.js`).
+
 ## Google Play
 
 This app can also ship on Google Play as a Trusted Web Activity (TWA): a small Android app that opens the live site

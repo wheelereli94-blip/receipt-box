@@ -4,6 +4,7 @@ import * as db from './db.js';
 import { shrinkImage, blobToBase64, blobToDataUrl, dataUrlToBlob } from './image.js';
 import { readReceipt } from './gemini.js';
 import { reportMailto } from './report-link.js';
+import { by5SignupLink } from './by5-link.js';
 import { shareNow, copyText } from './share.js';
 import {
   CATEGORIES, DEFAULT_RATES, DEFAULT_MODEL, BACKUP_APP, BACKUP_VERSION,
@@ -20,6 +21,7 @@ const LS_RATES = 'rb.rates';
 const SS_YEAR = 'rb.year';
 const LS_LAST_BACKUP = 'rb.lastBackup';
 const SS_NUDGE_LATER = 'rb.nudgeLater';
+const LS_BY5_HIDDEN = 'rb.by5Hidden';
 
 const state = {
   receipts: [],
@@ -220,6 +222,8 @@ function renderTotals() {
   $('#totals-foot').replaceChildren(el('tr', {},
     el('th', { scope: 'row' }, 'Total'), el('td', { class: 'num' }, String(t.receiptCount + t.tripCount)),
     el('td', { class: 'num' }, money(t.grandCents))));
+  // Small BY5 note once there are totals to hand over. Never shown again after Hide.
+  $('#by5-cta').hidden = !(t.receiptCount + t.tripCount) || lsGet(LS_BY5_HIDDEN) === '1';
 }
 
 function buildPrintArea() {
@@ -631,7 +635,7 @@ async function deleteAll() {
     toast(e.message || 'Could not delete everything. Try closing other tabs.');
     return;
   }
-  for (const k of [LS_KEY, LS_MODEL, LS_RATES, LS_LAST_BACKUP]) lsDel(k);
+  for (const k of [LS_KEY, LS_MODEL, LS_RATES, LS_LAST_BACKUP, LS_BY5_HIDDEN]) lsDel(k);
   try { sessionStorage.removeItem(SS_YEAR); } catch { /* ignore */ }
   state.receipts = [];
   state.trips = [];
@@ -838,6 +842,11 @@ function wire() {
   $('#receipt-share').addEventListener('click', shareReceipt);
   $('#share-app').addEventListener('click', shareApp);
   $('#nudge-backup-btn').addEventListener('click', makeBackup);
+  $('#by5-cta-link').href = by5SignupLink('receipt-box', 'result');
+  $('#by5-cta-close').addEventListener('click', () => {
+    lsSet(LS_BY5_HIDDEN, '1');
+    $('#by5-cta').hidden = true;
+  });
   $('#nudge-later-btn').addEventListener('click', () => {
     try { sessionStorage.setItem(SS_NUDGE_LATER, '1'); } catch { /* ignore */ }
     $('#backup-nudge').hidden = true;

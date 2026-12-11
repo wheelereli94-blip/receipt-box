@@ -129,7 +129,7 @@ test('page has link previews, manifest and the BY5 credit', () => {
   assert.match(html, /property="og:image" content="https:\/\/wheelereli94-blip\.github\.io\/receipt-box\/og-image\.png"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.ok(existsSync(join(ROOT, 'og-image.png')));
-  assert.match(html, /<a href="https:\/\/by5\.app\/" target="_blank" rel="noopener">Made with BY5<\/a>/);
+  assert.match(html, /<a href="https:\/\/by5\.app\/\?utm_source=receipt-box[^"]*" target="_blank" rel="noopener">Made with BY5<\/a>/);
   assert.doesNotMatch(html, /PLACEHOLDER/);
   for (const m of html.matchAll(/<input[^>]*type="file"[^>]*accept="([^"]+)"/g)) {
     if (!m[1].includes('json')) assert.equal(m[1], 'image/*');

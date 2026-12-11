@@ -248,3 +248,10 @@ dialog h2 { margin-top: 0; }
 /* "Report this result" link next to AI results (Google Play AI content policy). */
 .report-link { font-size: 0.85rem; color: var(--muted, inherit); text-decoration: underline; }
 .report-row { margin: 8px 0 0; }
+
+/* BY5 link after a result: small, quiet, can be hidden. */
+.by5-cta { position: relative; border: 1px solid var(--line); border-radius: var(--radius, 12px); padding: 12px 48px 12px 14px; margin: 16px 0 0; }
+.by5-cta p { margin: 0 0 4px; }
+.by5-cta p:last-child { margin-bottom: 0; }
+.by5-close { position: absolute; top: 2px; right: 2px; min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.by5-foot { font-size: 0.85rem; color: var(--muted); }
