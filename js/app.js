@@ -6,6 +6,12 @@ import { readReceipt } from './gemini.js';
 import { reportMailto } from './report-link.js';
 import { by5SignupLink } from './by5-link.js';
 import { shareNow, copyText } from './share.js';
+import { CONFIG } from './config.js';
+import { track, trackResult, trackShare, countBucket } from './track.js';
+import { errorCategory } from './errors.js';
+import { referralUrl } from './referral.js';
+import { setupEmbed, postEmbedResult } from './embed.js';
+import { setupExtras, sendToWebhook, forgetExtras, trackKeySaved } from './extras.js';
 import {
   CATEGORIES, DEFAULT_RATES, DEFAULT_MODEL, BACKUP_APP, BACKUP_VERSION,
   toCents, formatMoney, normalizeDate, yearOf, cleanText, cleanMiles, cleanRate,
@@ -263,6 +269,17 @@ function buildPrintArea() {
   );
 }
 
+// ---------- stats, webhook and embed after a save ----------
+// Stats get only the kind and coarse counts. The visitor's own webhook (if they set one) gets the
+// saved record they typed or checked, never the photo or key. The embed parent gets counts only.
+
+function afterSave(kind, isNew, webhookResult, extra) {
+  const count = kind === 'receipt' ? state.receipts.length : state.trips.length;
+  trackResult({ kind, edit: !isNew, count: countBucket(count), ...extra });
+  sendToWebhook(webhookResult);
+  postEmbedResult({ kind, count: countBucket(count) });
+}
+
 // ---------- receipt editor ----------
 
 const rd = { id: null, image: null, photoUrl: null, aiToken: 0, record: null };
@@ -336,8 +353,10 @@ async function runAi() {
     // Play AI content policy: let people flag a bad AI result. The email carries no receipt details or photo.
     $('#ai-report').href = reportMailto('Receipt Box');
     $('#ai-report-row').hidden = false;
+    track('result_created', { kind: 'ai_read', success: true, complete: missing.length === 0 });
   } catch (e) {
     if (token !== rd.aiToken) return;
+    track('result_failed', { kind: 'ai_read', error: errorCategory(e) });
     status.textContent = e && e.message ? e.message : 'Could not read the receipt. Type the details instead.';
     status.classList.add('bad');
   } finally {
@@ -381,8 +400,16 @@ async function saveReceipt(ev) {
     return;
   }
   const i = state.receipts.findIndex((r) => r.id === rec.id);
+  const isNew = i < 0;
   if (i >= 0) state.receipts[i] = rec; else state.receipts.push(rec);
   rd.aiToken++;
+  afterSave('receipt', isNew, {
+    type: 'receipt',
+    receipt: {
+      id: rec.id, date: rec.date, vendor: rec.vendor, category: rec.category, total: formatMoney(rec.totalCents).replace(/,/g, ''),
+      tax: rec.taxCents === null ? null : formatMoney(rec.taxCents).replace(/,/g, ''), notes: rec.notes, has_photo: Boolean(rec.image),
+    },
+  }, { has_photo: Boolean(rec.image) });
   closeDialog($('#receipt-dialog'));
   db.askPersist();
   if (yearOf(date) !== state.year) {
@@ -490,7 +517,15 @@ async function saveTrip(ev) {
   };
   try { await db.put('trips', trip); } catch (e) { err.textContent = e.message || 'Could not save.'; return; }
   const i = state.trips.findIndex((t) => t.id === trip.id);
+  const isNew = i < 0;
   if (i >= 0) state.trips[i] = trip; else state.trips.push(trip);
+  afterSave('trip', isNew, {
+    type: 'trip',
+    trip: {
+      id: trip.id, date: trip.date, from: trip.from, to: trip.to, purpose: trip.purpose, miles: trip.miles, rate: trip.rate,
+      deduction: formatMoney(mileageDeductionCents(trip.miles, trip.rate)).replace(/,/g, ''),
+    },
+  }, {});
   closeDialog($('#trip-dialog'));
   db.askPersist();
   const msg = rate === null ? 'Trip saved. Add a rate to count the deduction.' : 'Trip saved.';
@@ -539,6 +574,7 @@ function saveKey(ev) {
   if (key && /\s/.test(key)) { toast('The key should not contain spaces.'); return; }
   const ok = (key ? lsSet(LS_KEY, key) : (lsDel(LS_KEY), true)) && lsSet(LS_MODEL, model);
   toast(ok ? (key ? 'Key saved in this browser.' : 'Saved. No key set.') : 'This browser would not save settings (private mode?).');
+  if (ok && key) trackKeySaved();
   renderReceipts();
 }
 
@@ -636,6 +672,7 @@ async function deleteAll() {
     return;
   }
   for (const k of [LS_KEY, LS_MODEL, LS_RATES, LS_LAST_BACKUP, LS_BY5_HIDDEN]) lsDel(k);
+  forgetExtras();
   try { sessionStorage.removeItem(SS_YEAR); } catch { /* ignore */ }
   state.receipts = [];
   state.trips = [];
@@ -647,12 +684,14 @@ async function deleteAll() {
 
 // ---------- exports ----------
 
-function exportReceiptsCsv() {
+function exportReceiptsCsv(ev) {
+  if (ev) trackShare('downloaded', { what: 'receipts_csv' });
   const rows = state.receipts.map((r) => ({ ...r, hasImage: r.image instanceof Blob }));
   download(`receipts-${state.year}.csv`, '﻿' + receiptsCsv(rows, state.year), 'text/csv;charset=utf-8');
 }
 
 function exportMileageCsv() {
+  trackShare('downloaded', { what: 'mileage_csv' });
   download(`mileage-${state.year}.csv`, '﻿' + mileageCsv(state.trips, state.year), 'text/csv;charset=utf-8');
 }
 
@@ -684,7 +723,7 @@ function shareTotals() {
       toast('Sharing is not available here, so the receipts CSV was downloaded instead.', 7000);
       return 'downloaded';
     },
-  });
+  }).then((outcome) => trackShare(outcome, { what: 'totals' }));
 }
 
 function currentReceiptForShare() {
@@ -716,11 +755,11 @@ function shareReceipt() {
       toast(ok ? 'Receipt details copied.' : 'Sharing is not available in this browser.');
       return ok ? 'copied' : 'failed';
     },
-  });
+  }).then((outcome) => trackShare(outcome, { what: 'receipt' }));
 }
 
 function shareApp() {
-  const url = appShareUrl(location.href);
+  const url = referralUrl(appShareUrl(location.href), CONFIG.app);
   const text = 'Receipt Box: a free receipt and mileage tracker for 1099 workers. No account, and your data stays on your phone.';
   shareNow({
     title: 'Receipt Box',
@@ -731,7 +770,7 @@ function shareApp() {
       toast(ok ? 'Link copied. Paste it to a friend.' : `Share this link: ${url}`, 7000);
       return ok ? 'copied' : 'failed';
     },
-  });
+  }).then((outcome) => trackShare(outcome, { what: 'app_link' }));
 }
 
 // ---------- install to home screen ----------
@@ -881,6 +920,8 @@ async function boot() {
     if (saved >= 1900 && saved <= 2200) state.year = saved;
   } catch { /* ignore */ }
   wire();
+  setupExtras({ hasKey: () => Boolean(getKey()), openSettings: () => goTab('settings') });
+  setupEmbed({ app: CONFIG.app, onLoaded: () => track('embed_loaded') });
   setupInstall();
   registerServiceWorker();
   showTab(location.hash.slice(1));

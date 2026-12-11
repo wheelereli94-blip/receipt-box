@@ -220,8 +220,11 @@ export function geminiErrorMessage(status, body) {
   const err = body && body.error ? body.error : {};
   const msg = String(err.message || '');
   const details = JSON.stringify(err.details || '');
-  if (status === 400 && /API_KEY_INVALID|API key not valid/i.test(msg + details)) {
-    return 'Your Gemini key did not work. Check it in Settings.';
+  if (status === 400 && /API_KEY_INVALID|API key not valid|API key expired/i.test(msg + details)) {
+    return 'Your Gemini key did not work (it may be mistyped or expired). Check it in Settings, or make a new free key at aistudio.google.com/apikey.';
+  }
+  if (/RESOURCE_EXHAUSTED|quota/i.test(msg + details) && status !== 404) {
+    return 'Your free Gemini key hit Google\'s rate limit or daily quota. Wait a minute (or until tomorrow) and try again.';
   }
   if (status === 401 || status === 403) {
     return 'Google refused this key. Check the key in Settings, or make sure the Gemini API is turned on for it.';
@@ -230,7 +233,7 @@ export function geminiErrorMessage(status, body) {
     return 'That model name was not found. Check the model in Settings.';
   }
   if (status === 429) {
-    return 'Too many requests for now (rate limit). Wait a minute and try again.';
+    return 'Too many requests for now (rate limit). Free Gemini keys allow a few requests a minute. Wait a minute and try again.';
   }
   if (status >= 500) {
     return 'Google is busy or having trouble. Try again in a moment.';

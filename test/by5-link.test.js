@@ -74,8 +74,9 @@ test('every by5.app link opens in a new tab safely; app links carry this tool\'s
       assert.match(tag, /target="_blank"/, tag);
       assert.match(tag, /rel="noopener"/, tag);
       if (file === 'index.html') {
+        if (href.includes('utm_medium=embed&')) { assert.match(href, /utm_content=embed(&|$)/, href); continue; } // "Powered by BY5" in embed mode
         assert.ok(href.includes(UTM), `${file}: ${href} carries UTM tags`);
-        assert.match(href, /utm_content=(result|footer|home)(&|$)/, href);
+        assert.match(href, /utm_content=(result|footer|home|about)(&|$)/, href);
       }
     }
     assert.doesNotMatch(html, /href="https:\/\/by5\.app[^"]*&(?!amp;)/, `${file} writes & as &amp; in BY5 links`);

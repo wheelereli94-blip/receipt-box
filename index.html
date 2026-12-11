@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Snap receipts and log mileage. Get a ready-to-hand-over expense sheet for tax time. Your data stays in your browser.">
+  <meta name="description" content="Free receipt scanner and mileage log for 1099 workers. Snap receipts, log miles, export a tax-ready expense sheet. No account. Made by BY5.">
   <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b3f3b" media="(prefers-color-scheme: dark)">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src https://generativelanguage.googleapis.com https://us.i.posthog.com https:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Receipt Box: receipts and mileage for 1099 workers</title>
+  <title>Receipt Box: Free Receipt &amp; Mileage Tracker | BY5</title>
 
   <!-- Link previews (texts, social posts, chat apps) -->
   <meta property="og:type" content="website">
@@ -26,6 +26,7 @@
   <meta name="twitter:image" content="https://wheelereli94-blip.github.io/receipt-box/og-image.png">
 
   <!-- Install to home screen -->
+  <link rel="canonical" href="https://wheelereli94-blip.github.io/receipt-box/">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
@@ -34,14 +35,71 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Receipt Box">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Receipt Box",
+    "description": "Free web and Android app for 1099 contractors and gig workers. Snap receipts (optional AI reading with your own Gemini key), log business mileage, see totals by category and tax year, and export CSV files or a printable summary for your tax professional. Data stays on your device.",
+    "url": "https://wheelereli94-blip.github.io/receipt-box/",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Web, Android",
+    "image": "https://wheelereli94-blip.github.io/receipt-box/og-image.png",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "BY5",
+      "url": "https://by5.app/"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is Receipt Box free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Receipt Box is free with no account. Reading receipt photos with AI uses your own free Google Gemini key."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Where is my data stored?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Your receipts, photos and trips are saved only in your browser on your device. A receipt photo goes to Google only when you tap Read with AI. Anonymous usage stats, with no receipt details, help BY5 improve the app, and you can turn them off in Settings."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I need an account?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. There is no sign-up and no login. Open the app and start adding receipts."
+        }
+      }
+    ]
+  }
+  </script>
+  <link rel="preload" href="styles.css" as="style">
   <link rel="stylesheet" href="styles.css">
+  <script src="js/embed-early.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap top-row">
-      <h1 class="brand">Receipt Box</h1>
+      <h1 class="brand" data-chrome>Receipt Box</h1>
       <label class="year-pick">
         <span>Tax year</span>
         <select id="year-select" aria-label="Tax year"></select>
@@ -56,7 +114,7 @@
   </header>
 
   <main id="main" class="wrap" tabindex="-1">
-    <noscript><p class="note warn">Receipt Box needs JavaScript turned on.</p></noscript>
+    <noscript><p class="note warn">Receipt Box needs JavaScript turned on. It is a free receipt and mileage tracker for 1099 workers: snap receipts, log business miles and download a tax-ready expense sheet. Your data stays on your device.</p></noscript>
     <p id="boot-error" class="note warn" hidden></p>
 
     <!-- RECEIPTS -->
@@ -121,13 +179,16 @@
         <p><strong>Self-employed or run a small business?</strong> BY5 tracks jobs, invoices and expenses in one place, and it's free to start.</p>
         <p><a id="by5-cta-link" href="https://by5.app/register?plan=free&amp;utm_source=receipt-box&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=result" target="_blank" rel="noopener">Try BY5 free</a></p>
       </div>
+      <!-- Sponsor slot: empty and hidden. To use it later, put a sponsor card or ad unit inside and set
+           ads.enabled to true in js/config.js (update privacy.html and Play Data safety first). -->
+      <aside id="sponsor-slot" class="sponsor-slot" data-slot="below-results" aria-label="Sponsored" hidden></aside>
     </section>
 
     <!-- SETTINGS -->
     <section id="tab-settings" class="panel" aria-labelledby="h-settings" hidden>
       <h2 id="h-settings">Settings</h2>
 
-      <div id="install-box" class="box">
+      <div id="install-box" class="box" data-chrome>
         <h3>Put it on your home screen</h3>
         <p>Receipt Box works like an app: it opens from your home screen, full screen, even with no signal.</p>
         <button type="button" id="install-btn" class="btn primary" hidden>Install Receipt Box</button>
@@ -153,6 +214,28 @@
         </div>
         <p class="note">Your key is saved only in this browser. It is sent only to Google, when you read a receipt.</p>
       </form>
+
+      <div class="box extras" id="extras">
+        <h3>Usage stats</h3>
+        <label class="extras-check"><input type="checkbox" id="stats-toggle" checked> Share anonymous usage stats</label>
+        <p class="note">Helps BY5 see which features get used and fix errors. It sends a random ID made on this device and things like "a result was made", never your files, photos, words, results or key. <a href="privacy.html#usage-statistics">What is sent</a></p>
+        <p class="note" id="stats-gpc" hidden>Your browser sends Global Privacy Control, so usage stats are off.</p>
+        <p class="note" id="stats-id-row" hidden>Your random stats ID: <code id="stats-id"></code>. Email it to info@by5.app to have its events deleted.</p>
+        <div class="extras-row">
+          <button type="button" id="stats-forget" class="btn small">Reset my stats ID</button>
+        </div>
+        <p class="note" id="stats-id-msg" role="status" aria-live="polite"></p>
+        <h3>Send results to my webhook</h3>
+        <label for="webhook-url">Webhook address (optional, https only)</label>
+        <input id="webhook-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="https://hooks.example.com/...">
+        <p class="note">After each result, the app sends it as JSON to this address, so you can connect it to a spreadsheet, a CRM or an automation tool. The data goes to the address you enter, not to BY5. Your key, files and photos are never sent.</p>
+        <div class="extras-row">
+          <button type="button" id="webhook-save" class="btn primary small">Save</button>
+          <button type="button" id="webhook-test" class="btn small">Send test</button>
+          <button type="button" id="webhook-remove" class="btn small">Remove</button>
+        </div>
+        <p class="note" id="webhook-msg" role="status" aria-live="polite"></p>
+      </div>
 
       <form id="rates-form" class="box">
         <h3>Mileage rate</h3>
@@ -184,15 +267,22 @@
 
       <div class="box danger-box">
         <h3>Delete all my data</h3>
-        <p>This removes every receipt, photo, trip, rate and your saved key from this browser. It cannot be undone.</p>
+        <p>This removes every receipt, photo, trip, rate, your saved key, your webhook address and the random usage-stats ID from this browser. It cannot be undone.</p>
         <button type="button" id="delete-all" class="btn danger">Delete all my data</button>
       </div>
     </section>
+
+    <section class="about-tool" id="about" data-chrome aria-labelledby="about-title">
+      <h2 id="about-title">What this does</h2>
+      <p>Receipt Box is a free receipt and mileage tracker for 1099 contractors, gig workers and small crews. Snap a receipt or type it in, log the miles you drive for work, and see totals by category and tax year.</p>
+      <p>At tax time, download CSV files, print a clean summary or share it with your tax professional. Your receipts stay on your device. No account needed.</p>
+      <p>Part of BY5's free tools. <a href="https://by5.app/?utm_source=receipt-box&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=about" target="_blank" rel="noopener">See BY5</a> · <a href="embed.html">Embed it on your site</a> · <a href="privacy.html">Privacy</a></p>
+    </section>
   </main>
 
-  <footer class="foot wrap">
+  <footer class="foot wrap" data-chrome>
     <p><strong>Not tax advice. Check with a tax professional.</strong></p>
-    <p>Your data stays in your browser. Photos go only to Google, with your own key, when you ask it to read one.</p>
+    <p>Your receipts stay in your browser. Photos go only to Google, with your own key, when you ask it to read one. Anonymous usage stats (no receipt details) can be turned off in Settings.</p>
     <p class="foot-row">
       <button type="button" id="share-app" class="btn small">Share this app</button>
       <a href="https://by5.app/?utm_source=receipt-box&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=footer" target="_blank" rel="noopener">Made with BY5</a>
@@ -200,6 +290,8 @@
     </p>
     <p class="note by5-foot">Run a service business? <a href="https://by5.app/register?plan=free&amp;utm_source=receipt-box&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=footer" target="_blank" rel="noopener">BY5 is free to start</a>: scheduling, quotes, invoices and more.</p>
   </footer>
+
+  <p id="powered-by" class="powered-by" hidden><a href="https://by5.app/?utm_source=receipt-box&amp;utm_medium=embed&amp;utm_campaign=free-tools&amp;utm_content=embed" target="_blank" rel="noopener">Powered by BY5</a> · free tools for local businesses</p>
 
   <!-- Receipt editor -->
   <dialog id="receipt-dialog" aria-labelledby="receipt-dialog-title">

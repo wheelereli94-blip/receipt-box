@@ -39,6 +39,10 @@ export async function readReceipt({ apiKey, model, base64Jpeg }) {
   } catch {
     body = null;
   }
-  if (!res.ok) throw new Error(geminiErrorMessage(res.status, body));
+  if (!res.ok) {
+    const err = new Error(geminiErrorMessage(res.status, body));
+    err.code = `http-${res.status}`; // only the category of this is used for stats, never the message
+    throw err;
+  }
   return parseReceiptJson(extractGeminiText(body));
 }

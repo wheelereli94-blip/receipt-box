@@ -1,0 +1,32 @@
+# Receipt Box
+
+> Free receipt scanner and mileage log for 1099 workers. Snap receipts, log miles, export a tax-ready expense sheet. No account. A free web and Android app made by BY5 (https://by5.app/).
+
+Receipt Box is a free receipt and mileage tracker for 1099 contractors, gig workers and small crews. Snap a receipt or type it in, log the miles you drive for work, and see totals by category and tax year.
+
+## What it does
+
+- Snap or pick a receipt photo, or type the details in.
+- Optional AI reading of store, date, total and tax with the visitor's own Google Gemini key, and a suggested Schedule C-style category.
+- Mileage log with date, from, to, purpose and miles; deduction = miles x rate per mile (IRS standard rates prefilled, editable).
+- Totals by category and tax year; CSV export, printable summary and one-tap share.
+- Backup and restore as one JSON file; Delete all my data.
+
+## Who it is for
+
+1099 contractors, gig workers and small crews who need receipts and business mileage organized for taxes.
+
+## How data is handled
+
+- No account and no sign-up. Free to use.
+- The visitor's work is saved only in their own browser on their device.
+- AI features use the visitor's own Google Gemini API key, saved only in their browser. Content goes from the browser straight to Google's Gemini API, never to BY5, and only when the visitor asks.
+- Anonymous usage stats (a random device ID and coarse events like "a result was made", never files, text, results, names, emails or location) go to PostHog on BY5's behalf. Visitors can turn them off in Settings; Global Privacy Control is honored.
+- Optional webhook: a visitor can send their own results to an https address they choose.
+
+## Links
+
+- [Receipt Box](https://wheelereli94-blip.github.io/receipt-box/): open the app in any browser.
+- [Embed it on your site](https://wheelereli94-blip.github.io/receipt-box/embed.html): one iframe with `?embed=1`, plus postMessage events for height and results.
+- [Privacy policy](https://wheelereli94-blip.github.io/receipt-box/privacy.html): what is stored, what is sent, and how to turn stats off.
+- [BY5](https://by5.app/): software for local service businesses (scheduling, quotes, invoices), free to start. Contact: info@by5.app.
