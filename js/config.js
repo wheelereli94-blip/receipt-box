@@ -12,6 +12,8 @@
 
 export const CONFIG = {
   app: 'receipt-box',
+  // BY5 free tries server (by5-tools-api/free-tries). '' = off: people need their own key.
+  freeTriesUrl: '',
   appName: "Receipt Box",
   version: '1.1.0',
   url: 'https://wheelereli94-blip.github.io/receipt-box/',

@@ -1,6 +1,7 @@
 // Calls Google Gemini from the browser with the visitor's own key.
 // No key is ever stored in this code; it comes from the visitor's localStorage.
 
+import { aiFetch } from './freetries.js';
 import { buildReceiptRequest, extractGeminiText, geminiErrorMessage, parseReceiptJson, cleanModelId, DEFAULT_MODEL } from './logic.js';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
@@ -19,7 +20,7 @@ export async function readReceipt({ apiKey, model, base64Jpeg, categories = [] }
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res;
   try {
-    res = await fetch(`${BASE}${encodeURIComponent(modelId)}:generateContent`, {
+    res = await aiFetch(`${BASE}${encodeURIComponent(modelId)}:generateContent`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
