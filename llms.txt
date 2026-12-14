@@ -27,7 +27,7 @@ Receipt Box is a free receipt and mileage tracker for 1099 contractors, gig work
 
 ## Links
 
-- [Receipt Box](https://wheelereli94-blip.github.io/receipt-box/): open the app in any browser.
-- [Embed it on your site](https://wheelereli94-blip.github.io/receipt-box/embed.html): one iframe with `?embed=1`, plus postMessage events for height and results.
-- [Privacy policy](https://wheelereli94-blip.github.io/receipt-box/privacy.html): what is stored, what is sent, and how to turn stats off.
+- [Receipt Box](https://receipt-box.eli-4c5.workers.dev/): open the app in any browser.
+- [Embed it on your site](https://receipt-box.eli-4c5.workers.dev/embed.html): one iframe with `?embed=1`, plus postMessage events for height and results.
+- [Privacy policy](https://receipt-box.eli-4c5.workers.dev/privacy.html): what is stored, what is sent, and how to turn stats off.
 - [BY5](https://by5.app/): software for local service businesses (scheduling, quotes, invoices), free to start. Contact: info@by5.app.

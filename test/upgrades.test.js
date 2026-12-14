@@ -68,8 +68,8 @@ test('receiptShareText describes one receipt', () => {
 });
 
 test('appShareUrl shares the public folder, never localhost', () => {
-  assert.equal(appShareUrl('https://wheelereli94-blip.github.io/receipt-box/'), PUBLIC_APP_URL);
-  assert.equal(appShareUrl('https://wheelereli94-blip.github.io/receipt-box/index.html?x=1#totals'), PUBLIC_APP_URL);
+  assert.equal(appShareUrl('https://receipt-box.eli-4c5.workers.dev/'), PUBLIC_APP_URL);
+  assert.equal(appShareUrl('https://receipt-box.eli-4c5.workers.dev/index.html?x=1#totals'), PUBLIC_APP_URL);
   assert.equal(appShareUrl('https://example.org/apps/rb/'), 'https://example.org/apps/rb/');
   assert.equal(appShareUrl('http://localhost:8000/'), PUBLIC_APP_URL);
   assert.equal(appShareUrl('https://127.0.0.1/'), PUBLIC_APP_URL);
@@ -126,7 +126,7 @@ test('page has link previews, manifest and the BY5 credit', () => {
   assert.match(html, /property="og:type" content="website"/);
   assert.match(html, /property="og:title"/);
   assert.match(html, /property="og:description"/);
-  assert.match(html, /property="og:image" content="https:\/\/wheelereli94-blip\.github\.io\/receipt-box\/og-image\.png"/);
+  assert.match(html, /property="og:image" content="https:\/\/receipt-box\.eli-4c5\.workers\.dev\/og-image\.png"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.ok(existsSync(join(ROOT, 'og-image.png')));
   assert.match(html, /<a href="https:\/\/by5\.app\/\?utm_source=receipt-box[^"]*" target="_blank" rel="noopener">Made with BY5<\/a>/);

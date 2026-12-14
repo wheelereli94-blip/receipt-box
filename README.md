@@ -1,5 +1,7 @@
 # Receipt Box
 
+**Live:** https://receipt-box.eli-4c5.workers.dev/ (Cloudflare Workers static assets, free plan). Cloudflare redeploys on every push to `main` (`wrangler.jsonc`; `.assetsignore` keeps tests and build files off the site).
+
 Snap receipts and log mileage, then get a ready-to-hand-over expense sheet at tax time.
 Made for 1099 contractors, gig workers and small crews. Free, no account, no server.
 
@@ -75,7 +77,7 @@ themselves in.
 ## Google Play
 
 This app can also ship on Google Play as a Trusted Web Activity (TWA): a small Android app that opens the live site
-(<https://wheelereli94-blip.github.io/receipt-box/>) full screen in Chrome, with no browser bar.
+(<https://receipt-box.eli-4c5.workers.dev/>) full screen in Chrome, with no browser bar.
 
 - `android/twa-manifest.json`: the [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) config. Package name
   `app.by5.receiptbox`, launcher name "Receipt Box", version 1.0.0 (code 1).
@@ -85,8 +87,7 @@ This app can also ship on Google Play as a Trusted Web Activity (TWA): a small A
 - `privacy.html`: the privacy policy (linked in the footer; use its live address in Play Console).
 
 The build happens **after the site is public**, because Bubblewrap downloads the icons from the live site and the
-Android app checks `https://wheelereli94-blip.github.io/.well-known/assetlinks.json` (in the
-`wheelereli94-blip.github.io` repo) to open without a browser bar. Then, on a computer with Node:
+Android app checks `https://receipt-box.eli-4c5.workers.dev/.well-known/assetlinks.json` (a `.well-known/assetlinks.json` file in this repo) to open without a browser bar. Then, on a computer with Node:
 
 1. `npm i -g @bubblewrap/cli`
 2. In `android/`, create your own signing key (keep the file and its passwords safe; they are never committed):
@@ -173,7 +174,7 @@ batched and sent when the page is hidden or every 20 events. No cookies, autocap
 Any site can show the tool in an iframe with `?embed=1`; see `embed.html` for the copy-paste code:
 
 ```html
-<iframe src="https://wheelereli94-blip.github.io/receipt-box/?embed=1" loading="lazy" style="width:100%;border:0;min-height:640px" title="Receipt Box by BY5"></iframe>
+<iframe src="https://receipt-box.eli-4c5.workers.dev/?embed=1" loading="lazy" style="width:100%;border:0;min-height:640px" title="Receipt Box by BY5"></iframe>
 ```
 
 Embed mode hides the header and footer and shows a small "Powered by BY5" link. The page posts

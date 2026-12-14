@@ -712,7 +712,7 @@ export function receiptShareText(r, custom = []) {
   return notes ? `${parts.join(', ')}\n${notes}` : parts.join(', ');
 }
 
-export const PUBLIC_APP_URL = 'https://wheelereli94-blip.github.io/receipt-box/';
+export const PUBLIC_APP_URL = 'https://receipt-box.eli-4c5.workers.dev/';
 
 /**
  * The link to share when someone taps "Share this app": the folder the app is
