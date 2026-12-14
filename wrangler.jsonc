@@ -1,0 +1,7 @@
+// Hosting on Cloudflare (free). Static files only, no build step.
+// Live at https://receipt-box.eli-4c5.workers.dev/ after importing this repo in Cloudflare Workers.
+{
+  "name": "receipt-box",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": ".", "html_handling": "none" }
+}

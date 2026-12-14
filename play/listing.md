@@ -59,7 +59,7 @@ Pick up to 5 from Play Console's own tag list (Store presence > Store settings).
 
 - Email: info@by5.app
 - Website: https://by5.app/
-- Privacy policy: https://wheelereli94-blip.github.io/receipt-box/privacy.html
+- Privacy policy: https://receipt-box.eli-4c5.workers.dev/privacy.html
 
 ## Content rating (IARC questionnaire answers)
 
@@ -138,6 +138,6 @@ Portrait, 1080 x 1920 or larger (9:16 to 9:20), from an Android phone in the ins
 ## Policy notes for the owner
 
 - **AI-generated content:** Google Play's AI-Generated Content policy asks apps that generate content with AI to let users report or flag offensive AI output from inside the app. Done: a **Report this result** link sits under the AI status line in the receipt form, right after **Read with AI** fills in the fields. It opens an email draft to info@by5.app with the subject "Report: <app name> result" and a short note on what to describe, carrying no receipt details, photo or API key. It works from the installed app because it is a plain mailto: link. The privacy policy mentions it.
-- **Privacy policy URL for Play Console:** https://wheelereli94-blip.github.io/receipt-box/privacy.html (it goes live once the site is public).
+- **Privacy policy URL for Play Console:** https://receipt-box.eli-4c5.workers.dev/privacy.html (it goes live once the site is public).
 - **Testing requirement:** new personal developer accounts must run a closed test with at least 12 testers for 14 days before they can publish to production.
 - **Target API:** Bubblewrap's Android template targets API 36, which Google Play requires for new apps.

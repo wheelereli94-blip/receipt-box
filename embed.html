@@ -6,12 +6,12 @@
   <title>Embed Receipt Box on your website, free | BY5</title>
   <meta name="description" content="Add the free Receipt Box tool to any website with one iframe. Copy the code, paste it, done. Made by BY5.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <link rel="canonical" href="https://wheelereli94-blip.github.io/receipt-box/embed.html">
+  <link rel="canonical" href="https://receipt-box.eli-4c5.workers.dev/embed.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Embed Receipt Box on your website, free | BY5">
   <meta property="og:description" content="Add the free Receipt Box tool to any website with one iframe. Copy the code, paste it, done. Made by BY5.">
-  <meta property="og:url" content="https://wheelereli94-blip.github.io/receipt-box/embed.html">
-  <meta property="og:image" content="https://wheelereli94-blip.github.io/receipt-box/og-image.png">
+  <meta property="og:url" content="https://receipt-box.eli-4c5.workers.dev/embed.html">
+  <meta property="og:image" content="https://receipt-box.eli-4c5.workers.dev/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -22,7 +22,7 @@
     <p>Receipt Box is a free tool by BY5. You can add it to your own website, blog or client portal so your visitors can use it without leaving your page. It is free, and there is nothing to sign up for.</p>
 
     <h2>1. Copy this code</h2>
-    <pre><code>&lt;iframe src=&quot;https://wheelereli94-blip.github.io/receipt-box/?embed=1&quot; loading=&quot;lazy&quot; style=&quot;width:100%;border:0;min-height:640px&quot; title=&quot;Receipt Box by BY5&quot;&gt;&lt;/iframe&gt;</code></pre>
+    <pre><code>&lt;iframe src=&quot;https://receipt-box.eli-4c5.workers.dev/?embed=1&quot; loading=&quot;lazy&quot; style=&quot;width:100%;border:0;min-height:640px&quot; title=&quot;Receipt Box by BY5&quot;&gt;&lt;/iframe&gt;</code></pre>
     <p>Paste it wherever your site builder lets you add HTML (often called an "embed", "custom HTML" or "code" block). The tool fills the width it is given. Its own header and footer are hidden and a small "Powered by BY5" link is shown.</p>
 
     <h2>2. Optional: let it size itself</h2>
@@ -30,10 +30,10 @@
     <pre><code>&lt;script&gt;
   // Optional: let the tool set its own height, and hear when a result is made.
   window.addEventListener(&#x27;message&#x27;, function (event) {
-    if (event.origin !== &#x27;https://wheelereli94-blip.github.io&#x27;) return;
+    if (event.origin !== &#x27;https://receipt-box.eli-4c5.workers.dev&#x27;) return;
     var data = event.data || {};
     if (data.source !== &#x27;by5-tool&#x27; || data.app !== &#x27;receipt-box&#x27;) return;
-    var frame = document.querySelector(&#x27;iframe[src^=&quot;https://wheelereli94-blip.github.io/receipt-box/&quot;]&#x27;);
+    var frame = document.querySelector(&#x27;iframe[src^=&quot;https://receipt-box.eli-4c5.workers.dev/&quot;]&#x27;);
     if (data.type === &#x27;resize&#x27; &amp;&amp; frame &amp;&amp; data.height) frame.style.height = data.height + &#x27;px&#x27;;
     if (data.type === &#x27;result&#x27;) {
       // data.summary holds coarse details only (like a count), never the visitor&#x27;s content.
