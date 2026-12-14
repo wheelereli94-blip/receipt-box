@@ -58,12 +58,12 @@ test('totalsShareText lists categories, miles and total', () => {
 test('receiptShareText describes one receipt', () => {
   assert.equal(
     receiptShareText({ vendor: 'Home Depot', date: '2026-01-05', totalCents: 4599, category: 'supplies', notes: '' }),
-    'Home Depot · 2026-01-05 · $45.99 · Supplies',
+    'Home Depot, 2026-01-05, $45.99, Supplies',
   );
-  assert.equal(receiptShareText({}), 'Receipt · Other');
+  assert.equal(receiptShareText({}), 'Receipt, Other');
   assert.equal(
     receiptShareText({ vendor: 'Gas', totalCents: null, category: 'Car and truck', notes: 'Fill up  for job' }),
-    'Gas · Car and truck\nFill up for job',
+    'Gas, Car and truck\nFill up for job',
   );
 });
 

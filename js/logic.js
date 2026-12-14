@@ -709,7 +709,7 @@ export function receiptShareText(r, custom = []) {
   if (x.totalCents !== null && x.totalCents !== undefined) parts.push(`$${formatMoney(x.totalCents)}`);
   parts.push(normalizeCategory(x.category, custom));
   const notes = cleanText(x.notes, 300);
-  return notes ? `${parts.join(' · ')}\n${notes}` : parts.join(' · ');
+  return notes ? `${parts.join(', ')}\n${notes}` : parts.join(', ');
 }
 
 export const PUBLIC_APP_URL = 'https://wheelereli94-blip.github.io/receipt-box/';

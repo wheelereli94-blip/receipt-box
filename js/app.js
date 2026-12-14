@@ -165,7 +165,7 @@ function renderReceipts() {
       thumb,
       el('span', { class: 'item-main' },
         el('span', { class: 'item-title' }, r.vendor || 'Receipt'),
-        el('span', { class: 'item-sub' }, `${prettyDate(r.date)} · ${cat(r.category)}`)),
+        el('span', { class: 'item-sub' }, `${prettyDate(r.date)}, ${cat(r.category)}`)),
       el('span', { class: 'item-amt' }, money(r.totalCents)));
     btn.setAttribute('aria-label', `${r.vendor || 'Receipt'}, ${prettyDate(r.date)}, ${cat(r.category)}, ${money(r.totalCents)}. Edit`);
     return el('li', {}, btn);
@@ -173,7 +173,7 @@ function renderReceipts() {
   $('#receipts-empty').hidden = all.length > 0;
   const t = computeTotals(state.receipts, [], state.year, getCats());
   $('#receipts-summary').textContent = t.receiptCount
-    ? `${t.receiptCount} receipt${t.receiptCount === 1 ? '' : 's'} in ${state.year} · ${money(t.receiptCents)}`
+    ? `${t.receiptCount} receipt${t.receiptCount === 1 ? '' : 's'} in ${state.year}, ${money(t.receiptCents)}`
     : '';
   $('#key-hint').hidden = Boolean(getKey());
   renderBackupNudge();
@@ -198,16 +198,16 @@ function renderTrips() {
   const list = $('#trip-list');
   const rows = state.trips.filter((t) => yearOf(t.date) === state.year).sort(sortByDateDesc);
   list.replaceChildren(...rows.map((t) => {
-    const route = [t.from, t.to].filter(Boolean).join(' → ');
+    const route = [t.from, t.to].filter(Boolean).join(' to ');
     const title = t.purpose || route || 'Trip';
     const sub = [prettyDate(t.date), `${(cleanMiles(t.miles) ?? 0).toFixed(1)} mi`, route && t.purpose ? route : '']
-      .filter(Boolean).join(' · ');
+      .filter(Boolean).join(', ');
     const rateMissing = cleanRate(t.rate) === null;
     const btn = el('button', { type: 'button', class: 'item', 'data-id': t.id },
       el('span', { class: 'thumb none', 'aria-hidden': 'true' }, 'mi'),
       el('span', { class: 'item-main' },
         el('span', { class: 'item-title' }, title),
-        el('span', { class: 'item-sub' }, rateMissing ? `${sub} · no rate yet` : sub)),
+        el('span', { class: 'item-sub' }, rateMissing ? `${sub}, no rate yet` : sub)),
       el('span', { class: 'item-amt' }, money(mileageDeductionCents(t.miles, t.rate))));
     btn.setAttribute('aria-label', `${title}, ${sub}. Edit`);
     return el('li', {}, btn);
@@ -215,7 +215,7 @@ function renderTrips() {
   $('#trips-empty').hidden = rows.length > 0;
   const tot = computeTotals([], state.trips, state.year);
   $('#mileage-summary').textContent = tot.tripCount
-    ? `${tot.tripCount} trip${tot.tripCount === 1 ? '' : 's'} in ${state.year} · ${tot.miles.toFixed(1)} miles · ${money(tot.mileageCents)}`
+    ? `${tot.tripCount} trip${tot.tripCount === 1 ? '' : 's'} in ${state.year}, ${tot.miles.toFixed(1)} miles, ${money(tot.mileageCents)}`
     : '';
 }
 
@@ -269,7 +269,7 @@ function buildPrintArea() {
     trips.length ? el('table', { class: 'table' },
       el('thead', {}, el('tr', {}, el('th', {}, 'Date'), el('th', {}, 'From / to'), el('th', {}, 'Purpose'), el('th', { class: 'num' }, 'Miles'), el('th', { class: 'num' }, 'Rate'), el('th', { class: 'num' }, 'Deduction'))),
       el('tbody', {}, ...trips.map((x) => el('tr', {},
-        el('td', {}, x.date || ''), el('td', {}, [x.from, x.to].filter(Boolean).join(' → ')), el('td', {}, x.purpose || ''),
+        el('td', {}, x.date || ''), el('td', {}, [x.from, x.to].filter(Boolean).join(' to ')), el('td', {}, x.purpose || ''),
         el('td', { class: 'num' }, (cleanMiles(x.miles) ?? 0).toFixed(1)),
         el('td', { class: 'num' }, cleanRate(x.rate) === null ? '' : `$${cleanRate(x.rate)}`),
         el('td', { class: 'num' }, money(mileageDeductionCents(x.miles, x.rate))))))) : el('p', {}, 'None.'),
@@ -1030,7 +1030,11 @@ async function boot() {
     if (saved >= 1900 && saved <= 2200) state.year = saved;
   } catch { /* ignore */ }
   wire();
-  setupExtras({ hasKey: () => Boolean(getKey()), openSettings: () => goTab('settings') });
+  setupExtras({
+    hasKey: () => Boolean(getKey()),
+    openSettings: () => goTab('settings'),
+    saveKey: (key) => { $('#api-key').value = key; $('#key-form').requestSubmit(); },
+  });
   setupEmbed({ app: CONFIG.app, onLoaded: () => track('embed_loaded') });
   setupInstall();
   registerServiceWorker();
