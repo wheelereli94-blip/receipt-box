@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Free receipt scanner and mileage log for 1099 workers. Snap receipts, log miles, export a tax-ready expense sheet. No account. Made by BY5.">
-  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b3f3b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FDFBF7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src https://generativelanguage.googleapis.com https://us.i.posthog.com https:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Receipt Box: Free Receipt &amp; Mileage Tracker | BY5</title>
@@ -200,6 +200,7 @@
       <form id="key-form" class="box" autocomplete="off">
         <h3>Reading receipts with AI</h3>
         <p>Receipt Box uses Google Gemini with <strong>your own key</strong>. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a>.</p>
+          <p><button type="button" class="btn small" data-keyhelp hidden>Show me how, step by step</button></p>
         <p class="note">On the free tier Google may use what you send to improve its products, so don't send anything you're not okay with.</p>
         <label for="api-key">Gemini key</label>
         <div class="inline">
@@ -292,7 +293,7 @@
       <h2 id="about-title">What this does</h2>
       <p>Receipt Box is a free receipt and mileage tracker for 1099 contractors, gig workers and small crews. Snap a receipt or type it in, log the miles you drive for work, and see totals by category and tax year.</p>
       <p>At tax time, download CSV files, print a clean summary or share it with your tax professional. Your receipts stay on your device. No account needed.</p>
-      <p>Part of BY5's free tools. <a href="https://by5.app/?utm_source=receipt-box&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=about" target="_blank" rel="noopener">See BY5</a> · <a href="embed.html">Embed it on your site</a> · <a href="privacy.html">Privacy</a></p>
+      <p>Part of BY5's free tools. <a href="https://by5.app/?utm_source=receipt-box&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=about" target="_blank" rel="noopener">See BY5</a>, <a href="embed.html">Embed it on your site</a>, <a href="privacy.html">Privacy</a></p>
     </section>
   </main>
 
@@ -307,7 +308,7 @@
     <p class="note by5-foot">Run a service business? <a href="https://by5.app/register?plan=free&amp;utm_source=receipt-box&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=footer" target="_blank" rel="noopener">BY5 is free to start</a>: scheduling, quotes, invoices and more.</p>
   </footer>
 
-  <p id="powered-by" class="powered-by" hidden><a href="https://by5.app/?utm_source=receipt-box&amp;utm_medium=embed&amp;utm_campaign=free-tools&amp;utm_content=embed" target="_blank" rel="noopener">Powered by BY5</a> · free tools for local businesses</p>
+  <p id="powered-by" class="powered-by" hidden><a href="https://by5.app/?utm_source=receipt-box&amp;utm_medium=embed&amp;utm_campaign=free-tools&amp;utm_content=embed" target="_blank" rel="noopener">Powered by BY5</a>, free tools for local businesses</p>
 
   <!-- Receipt editor -->
   <dialog id="receipt-dialog" aria-labelledby="receipt-dialog-title">
