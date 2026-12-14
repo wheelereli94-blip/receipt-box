@@ -12,6 +12,7 @@ import { track, trackResult, trackShare, countBucket } from './track.js';
 import { errorCategory } from './errors.js';
 import { referralUrl } from './referral.js';
 import { setupEmbed, postEmbedResult } from './embed.js';
+import { keyOrFreeTries } from './freetries.js';
 import { setupExtras, sendToWebhook, forgetExtras, trackKeySaved } from './extras.js';
 import {
   DEFAULT_RATES, DEFAULT_MODEL, BACKUP_APP, BACKUP_VERSION,
@@ -325,7 +326,7 @@ function openReceipt(record, newImage) {
   $('#ai-status').textContent = '';
   $('#ai-report-row').hidden = true;
   setReceiptFields(record || { vendor: '', date: todayLocal(), category: 'Other', totalCents: null, taxCents: null, notes: '' });
-  const hasKey = Boolean(getKey());
+  const hasKey = Boolean(keyOrFreeTries(getKey()));
   $('#ai-row').hidden = !(rd.image && hasKey);
   if (rd.image && !hasKey && !record) {
     $('#ai-status').textContent = 'Add a free Gemini key in Settings to fill this in from the photo. For now, type the details.';
@@ -346,7 +347,7 @@ async function runAi() {
   status.classList.remove('bad');
   try {
     const base64Jpeg = await blobToBase64(rd.image);
-    const result = await readReceipt({ apiKey: getKey(), model: getModel(), base64Jpeg, categories: getCats() });
+    const result = await readReceipt({ apiKey: keyOrFreeTries(getKey()), model: getModel(), base64Jpeg, categories: getCats() });
     if (token !== rd.aiToken || !$('#receipt-dialog').open) return;
     const fields = { category: result.category };
     if (result.vendor) fields.vendor = result.vendor;

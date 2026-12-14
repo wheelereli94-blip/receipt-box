@@ -31,6 +31,7 @@
         <li>The app sends anonymous usage stats (a random ID made on your device and which features get used, never your receipts, receipt photos, store names, amounts, notes or mileage trips) to PostHog, which processes them for BY5. You can turn them off in Settings. See <a href="#usage-statistics">Usage statistics</a>.</li>
         <li>Your receipts, receipt photos, mileage trips and settings are saved only in your browser on your device.</li>
         <li>Only when you tap <strong>Read with AI</strong>, that one receipt photo is sent from your device straight to Google's Gemini API, using your own key.</li>
+        <li><strong>Free tries:</strong> if you have not added your own key, the same request goes through BY5's free-tries server, which passes it to Google on BY5's key and sends the answer back. That server keeps only a daily count per hashed IP address (to limit free tries), never your photos, text or IP address.</li>
       </ul>
     </section>
 
