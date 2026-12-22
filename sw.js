@@ -2,7 +2,7 @@
 // Bump CACHE_VERSION whenever any file in APP_SHELL changes, so phones pick up the update.
 // Paths are relative so the app works from any folder (for example /receipt-box/ on GitHub Pages).
 
-const CACHE_VERSION = 'v10';
+const CACHE_VERSION = 'v11';
 const CACHE_NAME = `receipt-box-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -68,20 +68,19 @@ self.addEventListener('fetch', (event) => {
   if (NETWORK_ONLY_HOSTS.includes(url.hostname)) return; // straight to the network, never cached
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
+  // Fresh files when online, so an update shows on the very next visit; the saved copy when offline.
+  // Page loads are fetched and saved without their ?query, so it never leaves the device.
+  const page = req.mode === 'navigate';
+  const key = page ? url.origin + url.pathname : req;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Page loads (including ones with ?query or #hash) get the cached app page.
-    const cached = req.mode === 'navigate'
-      ? (await cache.match(req, { ignoreSearch: true })) || (await cache.match('./'))
-      : await cache.match(req);
-    if (cached) return cached;
     try {
-      return await fetch(req);
+      const res = await fetch(key);
+      if (res.ok && res.type === 'basic') cache.put(key, res.clone()).catch(() => { /* storage full */ });
+      return res;
     } catch (e) {
-      if (req.mode === 'navigate') {
-        const shell = await cache.match('index.html');
-        if (shell) return shell;
-      }
+      const saved = (await cache.match(key, { ignoreSearch: page })) || (page && (await cache.match('./')));
+      if (saved) return saved;
       throw e;
     }
   })());
