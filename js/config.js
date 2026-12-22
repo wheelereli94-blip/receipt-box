@@ -5,7 +5,7 @@
 // - ads: an empty, hidden sponsor slot below results. Set enabled: true only once an ad or sponsor
 //   card is ready to drop into <aside id="sponsor-slot"> (and update privacy.html and the Play
 //   Data safety form first). No ad network code is loaded today.
-// - onboarding: the three steps on the first-run "How it works" card.
+// - onboarding: the three steps on the "How it works" panel.
 // - by5CtaText: the wording of the BY5 note after results (see js/cta.js). BY5 does not include this
 //   tool inside its app yet, so do not say "Get this free in BY5" until it does. Keep the same text
 //   in index.html (#by5-cta-text) so the page reads the same before the script runs.
