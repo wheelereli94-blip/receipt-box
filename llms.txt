@@ -7,7 +7,7 @@ Receipt Box is a free receipt and mileage tracker for 1099 contractors, gig work
 ## What it does
 
 - Snap or pick a receipt photo, or type the details in.
-- Optional AI reading of store, date, total and tax with the visitor's own Google Gemini key, and a suggested Schedule C-style category.
+- Optional AI reading of store, date, total and tax (5 free AI tries a day, or the visitor's own Google Gemini key), and a suggested Schedule C-style category.
 - Your own expense categories (add, rename, delete) on top of the defaults.
 - Mileage log with date, from, to, purpose and miles; deduction = miles x rate per mile (IRS standard rates prefilled, editable).
 - Totals by category and tax year; CSV export (receipts, mileage, or both in one file), printable summary and one-tap share.
@@ -21,7 +21,7 @@ Receipt Box is a free receipt and mileage tracker for 1099 contractors, gig work
 
 - No account and no sign-up. Free to use.
 - The visitor's work is saved only in their own browser on their device.
-- AI features use the visitor's own Google Gemini API key, saved only in their browser. Content goes from the browser straight to Google's Gemini API, never to BY5, and only when the visitor asks.
+- 5 free AI tries a day, no key or account needed; those pass through BY5's free-tries server to Google's Gemini API and no copy is kept. For more, visitors add their own free Google Gemini API key, saved only in their browser; content then goes straight to Google. Either way, only when the visitor asks.
 - Anonymous usage stats (a random device ID and coarse events like "a result was made", never files, text, results, names, emails or location) go to PostHog on BY5's behalf. Visitors can turn them off in Settings; Global Privacy Control is honored.
 - Optional webhook: a visitor can send their own results to an https address they choose.
 

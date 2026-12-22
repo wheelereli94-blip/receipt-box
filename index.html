@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Receipt Box",
-    "description": "Free web and Android app for 1099 contractors and gig workers. Snap receipts (optional AI reading with your own Gemini key), log business mileage, see totals by category and tax year, and export CSV files or a printable summary for your tax professional. Data stays on your device.",
+    "description": "Free web and Android app for 1099 contractors and gig workers. Snap receipts (optional AI reading, 5 free AI tries a day), log business mileage, see totals by category and tax year, and export CSV files or a printable summary for your tax professional. Data stays on your device.",
     "url": "https://receipt-box.eli-4c5.workers.dev/",
     "applicationCategory": "FinanceApplication",
     "operatingSystem": "Web, Android",
@@ -68,7 +68,7 @@
         "name": "Is Receipt Box free?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. Receipt Box is free with no account. Reading receipt photos with AI uses your own free Google Gemini key."
+          "text": "Yes. Receipt Box is free with no account. You get 5 free AI tries a day for reading receipt photos. For more, add your own free Google Gemini key."
         }
       },
       {
@@ -138,7 +138,7 @@
           <button type="button" id="nudge-later-btn" class="btn small">Later</button>
         </div>
       </div>
-      <p id="key-hint" class="note" hidden>Tip: add a free Gemini key in <a href="#settings" data-goto="settings">Settings</a> and your photos will fill in the details for you. Without a key you can type them in.</p>
+      <p id="key-hint" class="note" hidden>Snap a photo and tap Read with AI to fill in the details. You get 5 free AI tries a day. For more, add a free Gemini key in <a href="#settings" data-goto="settings">Settings</a>. You can always type them in.</p>
       <p class="summary-line" id="receipts-summary" aria-live="polite"></p>
       <ul id="receipt-list" class="list" aria-label="Receipts"></ul>
       <p id="receipts-empty" class="empty" hidden>No receipts for this year yet. Snap one to get started.</p>
@@ -199,7 +199,7 @@
 
       <form id="key-form" class="box" autocomplete="off">
         <h3>Reading receipts with AI</h3>
-        <p>Receipt Box uses Google Gemini with <strong>your own key</strong>. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a>.</p>
+        <p>You get 5 free AI tries a day. For more, use Google Gemini with <strong>your own key</strong>. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a>.</p>
           <p><button type="button" class="btn small" data-keyhelp hidden>Show me how, step by step</button></p>
         <p class="note">On the free tier Google may use what you send to improve its products, so don't send anything you're not okay with.</p>
         <label for="api-key">Gemini key</label>
@@ -299,7 +299,7 @@
 
   <footer class="foot wrap" data-chrome>
     <p><strong>Not tax advice. Check with a tax professional.</strong></p>
-    <p>Your receipts stay in your browser. Photos go only to Google, with your own key, when you ask it to read one. Anonymous usage stats (no receipt details) can be turned off in Settings.</p>
+    <p>Your receipts stay in your browser. A photo goes to Google's AI only when you ask it to read one (free tries pass through BY5's server, which keeps no copy). Anonymous usage stats (no receipt details) can be turned off in Settings.</p>
     <p class="foot-row">
       <button type="button" id="share-app" class="btn small">Share this app</button>
       <a href="https://by5.app/?utm_source=receipt-box&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=footer" target="_blank" rel="noopener">Made with BY5</a>

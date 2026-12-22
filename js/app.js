@@ -332,7 +332,8 @@ function openReceipt(record, newImage) {
     $('#ai-status').textContent = 'Add a free Gemini key in Settings to fill this in from the photo. For now, type the details.';
   }
   $('#receipt-dialog').showModal();
-  if (newImage && hasKey) runAi();
+  // Never send a photo on its own: the privacy page promises it goes out only on this tap.
+  if (newImage && hasKey) $('#ai-read').focus();
   else $('#r-vendor').focus();
 }
 

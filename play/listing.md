@@ -22,7 +22,7 @@ Snap receipts, log business miles, and hand your tax pro a clean expense sheet.
 Receipt Box keeps your business receipts and mileage in one place, so tax time is a download instead of a shoebox. It's made for 1099 contractors, gig workers and small crews.
 
 RECEIPTS BY PHOTO
-Take a picture of a receipt or pick one from your phone. With your own Gemini API key, the app reads the store, date, total and tax and suggests a Schedule C-style category such as Supplies, Car and truck, Meals, Office, Tools and equipment, Phone and internet, Insurance or Advertising. You can change every field, and add your own categories (like Software and subscriptions), rename them or remove them. No key? Type the details in yourself; everything else works the same.
+Take a picture of a receipt or pick one from your phone. Tap Read with AI and the app reads the store, date, total and tax and suggests a Schedule C-style category such as Supplies, Car and truck, Meals, Office, Tools and equipment, Phone and internet, Insurance or Advertising. You can change every field, and add your own categories (like Software and subscriptions), rename them or remove them. No key? Type the details in yourself; everything else works the same.
 
 MILEAGE LOG
 Add each work trip with the date, from, to, business purpose and miles. The deduction is miles times your rate per mile. Rates start at the IRS standard business rates and you can change them or add each new year's rate in Settings.
@@ -33,14 +33,14 @@ See totals by category and by tax year, plus total business miles and the mileag
 YOUR DATA STAYS ON YOUR PHONE
 - No account and no sign-in.
 - Receipts, photos and trips are saved only on your device.
-- A receipt photo is sent to Google's Gemini API only when you tap Read with AI, using your own key.
+- A receipt photo is sent to Google's Gemini API only when you tap Read with AI. Free tries pass through BY5's server, which keeps no copy; with your own key it goes straight to Google.
 - No ads. Only anonymous usage stats (a random app ID and which features get used, never your content), which you can turn off in Settings.
 - Back up everything to one file and restore it later. Delete all my data erases everything.
 
 WORKS OFFLINE
 Saving receipts and trips works with no signal. Reading a receipt with AI needs a connection.
 
-Free app; uses your own free Gemini API key. Get one at aistudio.google.com and paste it in Settings. On Google's free tier, Google may use what you send to improve its products.
+Free app with 5 free AI tries a day. For more, get your own free Gemini API key at aistudio.google.com and paste it in Settings. On Google's free tier, Google may use what you send to improve its products.
 
 AI can make mistakes, so check each receipt before you save it. Receipt Box is a record-keeping tool, not tax advice. Check with a tax professional.
 
@@ -81,7 +81,7 @@ Pick up to 5 from Play Console's own tag list (Store presence > Store settings).
 
 ## Data safety
 
-Does the app collect or share any of the required user data types? **Yes.** Data counts as "collected" when it leaves the device, and the AI feature sends the user's chosen content from the device to Google's Gemini API (using the user's own key). BY5 runs no server and never receives it.
+Does the app collect or share any of the required user data types? **Yes.** Data counts as "collected" when it leaves the device, and the AI feature sends the user's chosen content from the device to Google's Gemini API: straight to Google with the user's own key, or through BY5's free-tries server when they have no key. That server passes the request on, keeps no content, and stores only a daily count per hashed IP address.
 
 - Is all user data encrypted in transit? **Yes** (HTTPS only, to generativelanguage.googleapis.com and us.i.posthog.com).
 - Do you provide a way for users to request that their data be deleted? **Yes.** Usage stats are tied only to a random app-generated ID. In Settings, **Reset my stats ID** deletes it from the device (so do clearing site data and uninstalling), and users can email info@by5.app with the ID shown in Settings to have its events deleted. Everything else the app saves stays on the device and the user can delete it in the app, by clearing site data, or by uninstalling (see the privacy policy).
@@ -113,7 +113,7 @@ Select **All or some functionality is restricted** and add these instructions:
 
 Receipt Box works without a key: add receipts by hand (Receipts > Type one in), log trips (Mileage > Add a trip), see Totals, download CSVs, print the summary, back up and restore.
 
-Only reading a receipt photo with AI (Snap a receipt, then Read with AI) needs a Google Gemini API key, which each user creates for free in their own Google account.
+Reading a receipt photo with AI (Snap a receipt, then Read with AI) works without a key for 5 tries a day. After that it needs a Google Gemini API key, which each user creates for free in their own Google account.
 
 Get a key: <https://aistudio.google.com/apikey> (sign in with a Google account, Create API key, copy it), then paste it in the app's Settings and press Save.
 

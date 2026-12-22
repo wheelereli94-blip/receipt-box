@@ -7,7 +7,7 @@ Made for 1099 contractors, gig workers and small crews. Free, no account, no ser
 
 ## What it does
 
-- **Receipts by photo.** Take a picture (or pick one). With your own free Google Gemini key, it reads the
+- **Receipts by photo.** Take a picture (or pick one). With 5 free AI tries a day (or your own free Google Gemini key), it reads the
   store, date, total and tax, and suggests a Schedule C-style category (Supplies, Car and truck, Meals,
   Office, Tools/equipment, Phone/internet, Insurance, Advertising and more). You can change every field.
   No key? Type the details in yourself.
@@ -65,7 +65,7 @@ themselves in.
 
 - Your receipts, photos and trips are stored **only in your browser** (IndexedDB). Photos are shrunk to
   about 1280 pixels before saving.
-- When you ask it to read a receipt, the photo goes **only to Google**, using **your own key**. Nothing is
+- When you ask it to read a receipt, the photo goes to Google: straight there with **your own key**, or through BY5's free-tries server (which keeps no copy) without one. Nothing is
   sent anywhere else. There is no server and no account. Anonymous usage stats (no content) can be turned off in Settings.
 - Your key is saved only in your browser (localStorage) and is not included in backups.
 - On Google's free tier, Google may use what you send to improve its products, so don't send anything
