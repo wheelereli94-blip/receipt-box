@@ -13,7 +13,7 @@
 export const CONFIG = {
   app: 'receipt-box',
   // BY5 free tries server (by5-tools-api/free-tries). '' = off: people need their own key.
-  freeTriesUrl: '',
+  freeTriesUrl: 'https://by5-free-tries.eli-4c5.workers.dev',
   appName: "Receipt Box",
   version: '1.1.0',
   url: 'https://receipt-box.eli-4c5.workers.dev/',
@@ -26,10 +26,10 @@ export const CONFIG = {
   onboarding: {
     steps: [
       "Snap a receipt, pick a photo or type one in. Log work trips on the Mileage tab.",
-      "Optional: add your own free Gemini key in Settings and receipt photos fill in the store, date and total for you.",
+      "Tap Read with AI to fill in the store, date and total from the photo. You get 5 free AI tries a day.",
       "At tax time, open Totals to download CSV files, print a summary or share it with your tax pro.",
     ],
-    keyNote: "Optional: you can type receipts in without one.",
+    keyNote: "Optional: add one for more than 5 AI reads a day.",
     buttonClass: 'btn small',
   },
 };
