@@ -3,7 +3,7 @@
 **Live:** https://receipt-box.eli-4c5.workers.dev/ (Cloudflare Workers static assets, free plan). Cloudflare redeploys on every push to `main` (`wrangler.jsonc`; `.assetsignore` keeps tests and build files off the site).
 
 Snap receipts and log mileage, then get a ready-to-hand-over expense sheet at tax time.
-Made for 1099 contractors, gig workers and small crews. Free, no account, no server.
+Made for 1099 contractors, gig workers and small crews. Free, no account.
 
 ## What it does
 
@@ -66,7 +66,7 @@ themselves in.
 - Your receipts, photos and trips are stored **only in your browser** (IndexedDB). Photos are shrunk to
   about 1280 pixels before saving.
 - When you ask it to read a receipt, the photo goes to Google: straight there with **your own key**, or through BY5's free-tries server (which keeps no copy) without one. Nothing is
-  sent anywhere else. There is no server and no account. Anonymous usage stats (no content) can be turned off in Settings.
+  sent anywhere else. There is no account, and that free-tries server is the only server involved. Anonymous usage stats (no content) can be turned off in Settings.
 - Your key is saved only in your browser (localStorage) and is not included in backups.
 - On Google's free tier, Google may use what you send to improve its products, so don't send anything
   you're not okay with.
